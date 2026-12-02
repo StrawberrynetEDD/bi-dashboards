@@ -45,13 +45,13 @@
       "all_frames": true
     },
     {
-      "matches": ["file:///*", "http://localhost/*", "http://127.0.0.1/*"],
+      "matches": ["file:///*", "http://localhost/*", "http://127.0.0.1/*", "https://s42.strawberrynet.com/*"],
       "js": ["src/dashboard-main.js"],
       "run_at": "document_start",
       "world": "MAIN"
     },
     {
-      "matches": ["file:///*", "http://localhost/*", "http://127.0.0.1/*"],
+      "matches": ["file:///*", "http://localhost/*", "http://127.0.0.1/*", "https://s42.strawberrynet.com/*"],
       "js": ["src/dashboard-bridge.js"],
       "run_at": "document_start"
     }

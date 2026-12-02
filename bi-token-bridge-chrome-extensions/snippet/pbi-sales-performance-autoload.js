@@ -372,7 +372,7 @@
     }
     if (!window.PBITokenBridge || typeof window.PBITokenBridge.getPresetJson !== 'function') {
       if (typeof showToast === 'function') {
-        showToast('請安裝 EDD BI Token Bridge 並允許存取檔案網址', 'error');
+        showToast('偵測唔到 EDD BI Token Bridge：請到 chrome://extensions 重新載入擴充功能後再 F5', 'error');
       }
       return;
     }

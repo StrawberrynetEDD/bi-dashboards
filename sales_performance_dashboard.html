@@ -166,7 +166,7 @@
               <svg class="w-6 h-6 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
               從 Power BI 載入並開始分析
             </button>
-            <p class="text-xs text-slate-500 text-center leading-relaxed">需已安裝 <strong class="text-slate-700">EDD BI Token Bridge</strong>，並於擴充功能詳情啟用「允許存取檔案網址」。</p>
+            <p class="text-xs text-slate-500 text-center leading-relaxed">需已安裝 <strong class="text-slate-700">EDD BI Token Bridge</strong>。以本機檔案開啟時，請於擴充功能詳情啟用「允許存取檔案網址」。</p>
           </div>
         </div>
 
@@ -5767,7 +5767,7 @@
     }
     if (!window.PBITokenBridge || typeof window.PBITokenBridge.getPresetJson !== 'function') {
       if (typeof showToast === 'function') {
-        showToast('請安裝 EDD BI Token Bridge 並允許存取檔案網址', 'error');
+        showToast('偵測唔到 EDD BI Token Bridge：請到 chrome://extensions 重新載入擴充功能後再 F5', 'error');
       }
       return;
     }

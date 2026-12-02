@@ -178,11 +178,11 @@ async function saveTokenInner({ token, sourceUrl, href, capturedAt, force }) {
   return { accepted: true, info, verify };
 }
 
-/** 把新 token 推去所有 Dashboard 分頁（file:// 或 localhost） */
+/** 把新 token 推去所有 Dashboard 分頁（本機檔案、localhost，或已部署嘅 s42） */
 async function broadcastToken(record) {
   try {
     const tabs = await chrome.tabs.query({
-      url: ['file:///*', 'http://localhost/*', 'http://127.0.0.1/*'],
+      url: ['file:///*', 'http://localhost/*', 'http://127.0.0.1/*', 'https://s42.strawberrynet.com/*'],
     });
     for (const tab of tabs) {
       if (tab.id == null) continue;
