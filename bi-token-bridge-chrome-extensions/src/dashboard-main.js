@@ -140,6 +140,12 @@
     /** 讀取內建 preset 的完整 JSON（可在頁面改 Year 等篩選後再 exportXlsx） */
     getPresetJson: (name) => call('GET_PRESET_JSON', { payloadName: name }),
 
+    /**
+     * 代理 fetch 白名單內部 JSON API（唔需要 PBI token）。
+     * file:// 頁面 Origin 是 null 會被 CORS 攔；白名單由 background 控制。
+     */
+    fetchJson: (url) => call('FETCH_JSON', { url }),
+
     /** 用已儲存的 payload 匯出成 JSON */
     exportByName: (name, opts) =>
       call('EXPORT_JSON', { payloadName: name, host: (opts && opts.host) || null }),

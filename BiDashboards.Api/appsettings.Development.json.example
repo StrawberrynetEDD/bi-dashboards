@@ -1,0 +1,5 @@
+{
+  "ConnectionStrings": {
+    "PbiReport": "Server=sbn-reportdb.e0eb64cb8f84.database.windows.net;Database=PBI_CRM;User ID=crm_user;Password=YOUR_PASSWORD;Encrypt=True;TrustServerCertificate=False"
+  }
+}

@@ -5,6 +5,9 @@
   'use strict';
 
   var HOST = 'https://wabi-east-asia-a-primary-redirect.analysis.windows.net';
+  var AFFILIATES_API =
+    'https://s42.strawberrynet.com/BiDashboards/api/affiliates?filter=affiliateName';
+  var DEFAULT_AFFILIATES = ['Cosmetify'];
   var MONTH_ORDER = [
     'January', 'February', 'March', 'April', 'May', 'June',
     'July', 'August', 'September', 'October', 'November', 'December',
@@ -103,6 +106,40 @@
     return clone;
   }
 
+  /** DAX 字串 literal：外層單引號、內部單引號雙寫（同 PLdimension 嘅 '''...'' 格式一致） */
+  function toDaxStringLiteral(name) {
+    return "'" + String(name).replace(/'/g, "''") + "'";
+  }
+
+  /** 把 Where 入面 AffiliateName 嘅 In 篩選換成使用者所選 */
+  function patchSalesPayloadAffiliates(payload, names) {
+    if (!Array.isArray(names) || names.length === 0) return payload;
+    var clone = JSON.parse(JSON.stringify(payload));
+    var q = clone.executeSemanticQueryRequest.queries[0].Query.Commands[0]
+      .SemanticQueryDataShapeCommand.Query;
+    if (q && q.Where) {
+      for (var i = 0; i < q.Where.length; i++) {
+        var cond = q.Where[i].Condition;
+        var list = cond && cond.In;
+        if (!list || !list.Expressions || !list.Expressions[0]) continue;
+        var col = list.Expressions[0].Column;
+        if (!col || col.Property !== 'AffiliateName') continue;
+        list.Values = names.map(function (n) {
+          return [{ Literal: { Value: toDaxStringLiteral(n) } }];
+        });
+      }
+    }
+
+    var exportCmd = clone.executeSemanticQueryRequest.queries[0].Query.Commands[1];
+    if (exportCmd && exportCmd.ExportDataCommand && exportCmd.ExportDataCommand.FiltersDescription) {
+      exportCmd.ExportDataCommand.FiltersDescription = exportCmd.ExportDataCommand.FiltersDescription.replace(
+        /AffiliateName is [^\n]*/,
+        'AffiliateName is ' + names.join(', ')
+      );
+    }
+    return clone;
+  }
+
   function filterRowsByRange(rows, fromDate, toDate) {
     var fromYm = fromDate.getFullYear() * 100 + (fromDate.getMonth() + 1);
     var toYm = toDate.getFullYear() * 100 + (toDate.getMonth() + 1);
@@ -114,6 +151,195 @@
       return key >= fromYm && key <= toYm;
     });
   }
+
+  // ------------------------------------------------ Affiliate 多選
+
+  var affiliateState = {
+    all: [], // 完整清單（字串陣列）
+    selected: {}, // name -> true
+    ready: false,
+    note: '',
+  };
+
+  function escapeHtml(str) {
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function affEl(id) {
+    return document.getElementById(id);
+  }
+
+  function getSelectedAffiliates() {
+    return affiliateState.all.filter(function (n) {
+      return affiliateState.selected[n];
+    });
+  }
+
+  function updateAffiliateSummary() {
+    var summary = affEl('pbi-affiliate-summary');
+    if (!summary) return;
+    if (!affiliateState.ready) {
+      summary.textContent = '載入 Affiliate 清單中…';
+      return;
+    }
+    var sel = getSelectedAffiliates();
+    if (sel.length === 0) {
+      summary.textContent = '請選擇 Affiliate（至少一個）…';
+    } else if (sel.length <= 2) {
+      summary.textContent = sel.join(', ');
+    } else {
+      summary.textContent = '已選 ' + sel.length + ' 個：' + sel.slice(0, 2).join(', ') + '…';
+    }
+    var status = affEl('pbi-affiliate-status');
+    if (status) {
+      status.textContent = affiliateState.note
+        ? affiliateState.note
+        : '共 ' + affiliateState.all.length + ' 個，已選 ' + sel.length + ' 個';
+    }
+  }
+
+  function renderAffiliateList(filter) {
+    var list = affEl('pbi-affiliate-list');
+    if (!list) return;
+    var kw = String(filter || '').trim().toLowerCase();
+    var html = '';
+    for (var i = 0; i < affiliateState.all.length; i++) {
+      var name = affiliateState.all[i];
+      if (kw && name.toLowerCase().indexOf(kw) === -1) continue;
+      var checked = affiliateState.selected[name] ? ' checked' : '';
+      html +=
+        '<label class="flex items-center gap-2 px-2 py-1.5 rounded hover:bg-slate-100 cursor-pointer text-sm text-slate-700">' +
+        '<input type="checkbox" class="pbi-affiliate-item accent-indigo-600 shrink-0" value="' +
+        escapeHtml(name) +
+        '"' +
+        checked +
+        ' />' +
+        '<span class="truncate">' +
+        escapeHtml(name) +
+        '</span></label>';
+    }
+    list.innerHTML = html || '<p class="px-3 py-2 text-xs text-slate-400">冇符合嘅 Affiliate</p>';
+  }
+
+  function setAffiliateData(names, note) {
+    var seen = {};
+    var deduped = [];
+    for (var i = 0; i < names.length; i++) {
+      var n = String(names[i] || '').trim();
+      if (!n || seen[n]) continue;
+      seen[n] = true;
+      deduped.push(n);
+    }
+    affiliateState.all = deduped.length ? deduped : DEFAULT_AFFILIATES.slice();
+    // 預設唔自動揀任何 Affiliate，由使用者自己揀
+    affiliateState.selected = {};
+    affiliateState.ready = true;
+    affiliateState.note = note || '';
+    renderAffiliateList('');
+    updateAffiliateSummary();
+  }
+
+  async function loadAffiliates() {
+    try {
+      var data = null;
+      if (
+        window.PBITokenBridge &&
+        typeof window.PBITokenBridge.fetchJson === 'function'
+      ) {
+        // 經 extension 代理（file:// 直接 fetch 會被 CORS 攔）
+        var res = await window.PBITokenBridge.fetchJson(AFFILIATES_API);
+        if (!res || !res.ok) throw new Error((res && (res.error || res.status)) || '請求失敗');
+        data = res.data;
+      } else {
+        var resp = await fetch(AFFILIATES_API, { headers: { Accept: 'application/json' } });
+        if (!resp.ok) throw new Error('HTTP ' + resp.status);
+        data = await resp.json();
+      }
+      if (!Array.isArray(data) || data.length === 0) throw new Error('清單格式唔啱');
+      setAffiliateData(data, '');
+    } catch (err) {
+      console.warn('[pbi-sales-autoload] Affiliate 清單載入失敗，用預設值：', err);
+      setAffiliateData(DEFAULT_AFFILIATES, '清單載入失敗，暫用預設值（Cosmetify）');
+    }
+  }
+
+  function toggleAffiliatePanel(show) {
+    var panel = affEl('pbi-affiliate-panel');
+    if (!panel) return;
+    var willShow = typeof show === 'boolean' ? show : panel.classList.contains('hidden');
+    panel.classList.toggle('hidden', !willShow);
+    if (willShow) {
+      var search = affEl('pbi-affiliate-search');
+      if (search) {
+        search.value = '';
+        renderAffiliateList('');
+        search.focus();
+      }
+    }
+  }
+
+  function initAffiliateUi() {
+    var toggle = affEl('pbi-affiliate-toggle');
+    var list = affEl('pbi-affiliate-list');
+    if (!toggle || !list) return;
+
+    toggle.addEventListener('click', function (ev) {
+      ev.stopPropagation();
+      toggleAffiliatePanel();
+    });
+
+    // 點外面收埋面板
+    document.addEventListener('click', function (ev) {
+      var wrapper = affEl('pbi-affiliate-wrapper');
+      if (wrapper && !wrapper.contains(ev.target)) toggleAffiliatePanel(false);
+    });
+
+    var search = affEl('pbi-affiliate-search');
+    if (search) {
+      search.addEventListener('input', function () {
+        renderAffiliateList(search.value);
+      });
+    }
+
+    var btnAll = affEl('pbi-affiliate-all');
+    if (btnAll) {
+      btnAll.addEventListener('click', function () {
+        var kw = String((search && search.value) || '').trim().toLowerCase();
+        affiliateState.all.forEach(function (n) {
+          if (!kw || n.toLowerCase().indexOf(kw) !== -1) affiliateState.selected[n] = true;
+        });
+        renderAffiliateList(search ? search.value : '');
+        updateAffiliateSummary();
+      });
+    }
+
+    var btnNone = affEl('pbi-affiliate-none');
+    if (btnNone) {
+      btnNone.addEventListener('click', function () {
+        affiliateState.selected = {};
+        renderAffiliateList(search ? search.value : '');
+        updateAffiliateSummary();
+      });
+    }
+
+    // 事件代理：checkbox 改動
+    list.addEventListener('change', function (ev) {
+      var t = ev.target;
+      if (!t || !t.classList || !t.classList.contains('pbi-affiliate-item')) return;
+      if (t.checked) affiliateState.selected[t.value] = true;
+      else delete affiliateState.selected[t.value];
+      updateAffiliateSummary();
+    });
+
+    updateAffiliateSummary();
+    loadAffiliates();
+  }
+
+  // ------------------------------------------------ 按鈕與主流程
 
   var BTN_DEFAULT_HTML = null;
 
@@ -132,11 +358,16 @@
     var toDate = parseDatetimeLocal(toEl && toEl.value);
 
     if (!fromDate || !toDate) {
-      if (typeof showToast === 'function') showToast('請選擇資料起日與迄日時間', 'error');
+      if (typeof showToast === 'function') showToast('請選擇開始日期與結束日期', 'error');
       return;
     }
     if (fromDate > toDate) {
-      if (typeof showToast === 'function') showToast('起日不能晚於迄日', 'error');
+      if (typeof showToast === 'function') showToast('開始日期不能晚於結束日期', 'error');
+      return;
+    }
+    var affiliates = getSelectedAffiliates();
+    if (affiliates.length === 0) {
+      if (typeof showToast === 'function') showToast('請至少選擇一個 Affiliate', 'error');
       return;
     }
     if (!window.PBITokenBridge || typeof window.PBITokenBridge.getPresetJson !== 'function') {
@@ -160,19 +391,25 @@
         foreground: true,
         closeOnCapture: true,
         onProgress: function (ev) {
-          if (ev.stage === 'waiting-powerbi' && window.PbiPageLoading) {
-            window.PbiPageLoading.update('等待 Power BI', '已開啟 Power BI 攞 token，到手會自動關閉分頁…');
+          if (!window.PbiPageLoading) return;
+          if (ev.stage === 'opening-powerbi') {
+            window.PbiPageLoading.update('開啟 Power BI', '正在開啟分頁以取得登入 token…');
+          } else if (ev.stage === 'waiting-powerbi') {
+            window.PbiPageLoading.update('等待 Power BI', '已開啟 Power BI，登入後會自動取得 token 並關閉分頁…');
           }
         },
       });
       if (!token) throw new Error('無法取得 Power BI token，請先登入');
 
-      if (window.PbiPageLoading) window.PbiPageLoading.update('讀取匯出範本', '套用所選日期…');
+      if (window.PbiPageLoading) {
+        window.PbiPageLoading.update('讀取匯出範本', '套用所選日期與 ' + affiliates.length + ' 個 Affiliate…');
+      }
       var presetRes = await window.PBITokenBridge.getPresetJson('sales-records');
       if (!presetRes || !presetRes.ok || !presetRes.payload) {
         throw new Error('無法載入 sales-records preset');
       }
       var body = patchSalesPayloadYears(presetRes.payload, fromDate, toDate);
+      body = patchSalesPayloadAffiliates(body, affiliates);
 
       if (window.PbiPageLoading) {
         window.PbiPageLoading.update('匯出銷售明細', 'Power BI 運算中（可能需數十秒）…');
@@ -240,6 +477,7 @@
 
   function boot() {
     initDefaults();
+    initAffiliateUi();
     var btn = document.getElementById('btn-pbi-load-sales');
     if (btn) btn.addEventListener('click', runSalesAutoLoad);
   }

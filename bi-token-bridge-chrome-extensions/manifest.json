@@ -19,6 +19,7 @@
     "https://api.powerbi.com/*",
     "https://*.powerbi.com/*",
     "https://*.analysis.windows.net/*",
+    "https://s42.strawberrynet.com/*",
     "file:///*",
     "http://localhost/*",
     "http://127.0.0.1/*"

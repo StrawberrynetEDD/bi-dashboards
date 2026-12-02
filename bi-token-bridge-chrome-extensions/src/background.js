@@ -28,6 +28,13 @@ const HISTORY_LIMIT = 10;
 
 const PBI_API = 'https://api.powerbi.com';
 
+/**
+ * FETCH_JSON 免 token 代理嘅主機白名單。
+ * Dashboard 以 file:// 開啟時 Origin 是 null，fetch 內部 API 會被 CORS 攔；
+ * 但唔可以開放任意 URL，否則任何 file:// 頁面都可以借 extension 做開放代理。
+ */
+const FETCH_JSON_ALLOWED_HOSTS = new Set(['s42.strawberrynet.com']);
+
 // -------------------------------------------------------------- storage
 
 async function readState() {
@@ -385,6 +392,44 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
           data = text;
         }
 
+        sendResponse({ ok: res.ok, status: res.status, data });
+        break;
+      }
+
+      /**
+       * 免 token 嘅 JSON API 代理（僅限 FETCH_JSON_ALLOWED_HOSTS 白名單）。
+       * 用嚟攞例如 BiDashboards 嘅 affiliate 清單呢類內部唯讀 API。
+       */
+      case 'FETCH_JSON': {
+        const rawUrl = String(msg.url || '');
+        let parsed;
+        try {
+          parsed = new URL(rawUrl);
+        } catch {
+          sendResponse({ ok: false, error: '無效 URL' });
+          return;
+        }
+        if (parsed.protocol !== 'https:' || !FETCH_JSON_ALLOWED_HOSTS.has(parsed.hostname)) {
+          sendResponse({
+            ok: false,
+            error: 'FETCH_JSON_HOST_NOT_ALLOWED',
+            host: parsed.hostname,
+          });
+          return;
+        }
+
+        const res = await fetch(rawUrl, {
+          method: 'GET',
+          headers: { Accept: 'application/json' },
+          credentials: 'omit',
+        });
+        const text = await res.text();
+        let data = null;
+        try {
+          data = text ? JSON.parse(text) : null;
+        } catch {
+          data = text;
+        }
         sendResponse({ ok: res.ok, status: res.status, data });
         break;
       }

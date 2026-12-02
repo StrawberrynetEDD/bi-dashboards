@@ -7,3 +7,9 @@ __pycache__/
 Thumbs.db
 *.log
 .cursor/
+BiDashboards.Api/bin/
+BiDashboards.Api/obj/
+BiDashboards.Api/.vs/
+BiDashboards.Api/appsettings.Development.json
+BiDashboards.Api/appsettings.Production.json
+*.user

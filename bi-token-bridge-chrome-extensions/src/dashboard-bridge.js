@@ -50,6 +50,11 @@
           type: 'GET_PRESET_JSON',
           payloadName: payload && payload.payloadName,
         });
+      case 'FETCH_JSON':
+        return chrome.runtime.sendMessage({
+          type: 'FETCH_JSON',
+          url: payload && payload.url,
+        });
       case 'EXPORT_XLSX':
       case 'EXPORT_JSON':
       case 'SAVE_EXPORT_PAYLOAD':
