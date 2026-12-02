@@ -126,6 +126,40 @@
     <!-- 狀態 A：首次開啟空白版型 -->
     <section id="empty-state-view" class="py-8 sm:py-14">
       <div class="max-w-3xl mx-auto space-y-6">
+        <!-- Power BI 自動載入（建議首選，日期由你設定） -->
+        <div class="rounded-2xl bg-gradient-to-br from-indigo-600 to-blue-600 p-[2px] shadow-xl shadow-indigo-500/20">
+          <div class="rounded-[14px] bg-white p-6 sm:p-8 space-y-5">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-100 text-indigo-800 text-xs font-extrabold uppercase tracking-wide">⚡ 建議使用</span>
+              <h2 class="text-lg sm:text-xl font-extrabold text-slate-900">一鍵從 Power BI 自動載入銷售資料</h2>
+            </div>
+            <p class="text-sm text-slate-600 leading-relaxed max-w-2xl">
+              設定好日期範圍後按下按鈕，即會以固定查詢（Cosmetify / EDD）匯出並套用你所選的<strong>起日～迄日</strong>，無需手動到 Power BI 下載再拖檔。
+            </p>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div class="p-4 rounded-xl bg-slate-50 border border-slate-200">
+                <label for="pbi-date-from" class="block text-xs font-bold text-slate-600 mb-2">資料起日</label>
+                <input type="date" id="pbi-date-from" class="w-full rounded-lg border border-slate-300 px-4 py-2.5 text-sm text-slate-900 bg-white focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none" />
+              </div>
+              <div class="p-4 rounded-xl bg-slate-50 border border-slate-200">
+                <label for="pbi-date-to" class="block text-xs font-bold text-slate-600 mb-2">資料迄日時間</label>
+                <input type="datetime-local" id="pbi-date-to" class="w-full rounded-lg border border-slate-300 px-4 py-2.5 text-sm text-slate-900 bg-white focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none" />
+              </div>
+            </div>
+            <button type="button" id="btn-pbi-load-sales" class="w-full inline-flex items-center justify-center gap-3 px-6 py-4 rounded-xl bg-gradient-to-r from-indigo-600 to-blue-600 text-white text-base font-extrabold shadow-lg shadow-indigo-500/40 hover:from-indigo-700 hover:to-blue-700 active:scale-[0.99] transition cursor-pointer">
+              <svg class="w-6 h-6 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+              從 Power BI 載入並開始分析
+            </button>
+            <p class="text-xs text-slate-500 text-center leading-relaxed">需已安裝 <strong class="text-slate-700">EDD BI Token Bridge</strong>，並於擴充功能詳情啟用「允許存取檔案網址」。</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-4 text-xs font-bold text-slate-400 uppercase tracking-wider">
+          <span class="flex-1 border-t border-slate-200"></span>
+          或 手動匯入檔案
+          <span class="flex-1 border-t border-slate-200"></span>
+        </div>
+
         <!-- 拖曳上傳區塊：只包覆至「選擇檔案開始分析」按鈕為止 -->
         <div id="drop-zone" class="bg-white rounded-2xl border-2 border-dashed border-slate-300 p-8 sm:p-12 text-center shadow-sm transition-all cursor-pointer hover:border-brand-500 hover:bg-slate-50/60">
           <div class="w-16 h-16 mx-auto mb-5 rounded-2xl bg-brand-50 text-brand-600 flex items-center justify-center">
@@ -166,30 +200,6 @@
               <p>1. 建議匯出時包含去年同期數據，以利進行精確的 YoY（年對年）成長分析。</p>
               <p>2. <strong class="font-bold text-slate-900 bg-amber-100/90 px-1.5 py-0.5 rounded">日期範圍建議設定為「截至昨日」</strong>，以確保本月業績預估與推算更加準確。</p>
             </div>
-          </div>
-
-          <!-- Power BI 自動載入（需 EDD BI Token Bridge） -->
-          <div class="max-w-xl mx-auto p-5 rounded-xl bg-indigo-50/80 border border-indigo-200/90 text-left space-y-4">
-            <div class="flex items-center gap-2 font-bold text-indigo-900 text-sm">
-              <span>⚡ 自動載入（Power BI）</span>
-            </div>
-            <p class="text-xs text-slate-600 leading-relaxed">
-              先選好日期範圍，再按下載。系統會用與 Cosmetify / EDD 相同的 export 查詢，並依你選的<strong>起日～迄日</strong>調整年度篩選與列過濾後匯入。
-            </p>
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
-                <label for="pbi-date-from" class="block text-xs font-semibold text-slate-600 mb-1">資料起日</label>
-                <input type="date" id="pbi-date-from" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-800 bg-white focus:ring-2 focus:ring-brand-500 focus:border-brand-500 outline-none" />
-              </div>
-              <div>
-                <label for="pbi-date-to" class="block text-xs font-semibold text-slate-600 mb-1">資料迄日時間</label>
-                <input type="datetime-local" id="pbi-date-to" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-800 bg-white focus:ring-2 focus:ring-brand-500 focus:border-brand-500 outline-none" />
-              </div>
-            </div>
-            <button type="button" id="btn-pbi-load-sales" class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold shadow-sm transition cursor-pointer">
-              ⚡ 從 Power BI 載入銷售資料
-            </button>
-            <p class="text-[11px] text-slate-500">請先在 Chrome 安裝 <strong>EDD BI Token Bridge</strong>，並在擴充功能詳情開啟「允許存取檔案網址」。</p>
           </div>
 
           <!-- 必備欄位說明區塊 -->
@@ -5445,11 +5455,14 @@
     });
   }
 
+  var BTN_DEFAULT_HTML = null;
+
   function setBtnLoading(loading) {
     var btn = document.getElementById('btn-pbi-load-sales');
     if (!btn) return;
+    if (BTN_DEFAULT_HTML === null) BTN_DEFAULT_HTML = btn.innerHTML;
     btn.disabled = !!loading;
-    btn.textContent = loading ? '⏳ 正在從 Power BI 載入…' : '⚡ 從 Power BI 載入銷售資料';
+    btn.textContent = loading ? '⏳ 正在從 Power BI 載入…' : BTN_DEFAULT_HTML;
   }
 
   async function runSalesAutoLoad() {

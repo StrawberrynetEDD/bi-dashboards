@@ -115,11 +115,14 @@
     });
   }
 
+  var BTN_DEFAULT_HTML = null;
+
   function setBtnLoading(loading) {
     var btn = document.getElementById('btn-pbi-load-sales');
     if (!btn) return;
+    if (BTN_DEFAULT_HTML === null) BTN_DEFAULT_HTML = btn.innerHTML;
     btn.disabled = !!loading;
-    btn.textContent = loading ? '⏳ 正在從 Power BI 載入…' : '⚡ 從 Power BI 載入銷售資料';
+    btn.textContent = loading ? '⏳ 正在從 Power BI 載入…' : BTN_DEFAULT_HTML;
   }
 
   async function runSalesAutoLoad() {
