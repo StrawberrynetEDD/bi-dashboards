@@ -87,6 +87,8 @@
     timeoutMs = 75000,
     /** true = 彈到前景開 Power BI（首次／冇 token 時建議用） */
     foreground = false,
+    /** true = 攞到新 token 後自動關閉「新開」嘅 Power BI 分頁 */
+    closeOnCapture = false,
   } = {}) {
     let token = await getPbiToken();
     if (token) return token;
@@ -96,7 +98,10 @@
     }
 
     try {
-      await window.PBITokenBridge.openPowerBI({ background: !foreground });
+      await window.PBITokenBridge.openPowerBI({
+        background: !foreground,
+        closeOnCapture,
+      });
     } catch {
       /* 開唔到都繼續輪詢，可能分頁本身就開咗 */
     }
@@ -221,6 +226,7 @@
     /** 若父流程已攞過 token，設 false 免重複開 BI */
     ensureToken = true,
     foregroundToken = false,
+    closeTokenTabOnCapture = false,
   } = {}) {
     if (!payloadName) throw new Error('autoLoadPreset 需要 payloadName');
     if (!target) throw new Error('autoLoadPreset 需要 target（sales / inventory / pq）');
@@ -245,7 +251,11 @@
 
     if (ensureToken) {
       report('token', {});
-      const token = await ensurePbiToken({ onProgress: report, foreground: foregroundToken });
+      const token = await ensurePbiToken({
+        onProgress: report,
+        foreground: foregroundToken,
+        closeOnCapture: closeTokenTabOnCapture,
+      });
       if (!token) {
         throw new Error('開咗 Power BI 都攞唔到 token：請喺分頁確認已登入，再試一次');
       }
@@ -360,6 +370,7 @@
     includePq = true,
     autoAnalyze = true,
     foregroundToken = false,
+    closeTokenTabOnCapture = false,
     onProgress,
   } = {}) {
     const report = (stage, detail) => {
@@ -373,7 +384,11 @@
     };
 
     report('token', { message: '檢查 Power BI token…' });
-    const token = await ensurePbiToken({ onProgress: report, foreground: foregroundToken });
+    const token = await ensurePbiToken({
+      onProgress: report,
+      foreground: foregroundToken,
+      closeOnCapture: closeTokenTabOnCapture,
+    });
     if (!token) {
       throw new Error('開咗 Power BI 都攞唔到 token：請喺分頁確認已登入');
     }

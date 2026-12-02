@@ -34,6 +34,8 @@
           type: 'OPEN_POWERBI',
           url: payload && payload.url ? payload.url : undefined,
           background: !!(payload && payload.background),
+          closeOnCapture: !!(payload && payload.closeOnCapture),
+          closeReused: !!(payload && payload.closeReused),
         });
       case 'API_FETCH':
         return chrome.runtime.sendMessage({

@@ -193,6 +193,13 @@ async function broadcastToken(record) {
   }
 }
 
+/**
+ * 等緊攞到 token 後自動關閉嘅分頁 id（「NO_TOKEN 自救」流程用）。
+ * 只會收集「我哋新開」嘅分頁；重用使用者本來嘅 Power BI 分頁唔會自動關，
+ * 以免整唔見佢哋開緊嘅嘢。
+ */
+const pendingCloseTabs = new Set();
+
 /** 叫所有 Power BI 分頁再掃一次 storage；force=true 時連已回報過的也重送 */
 async function requestHarvest(force) {
   try {
@@ -219,6 +226,17 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       case 'PBI_TOKEN_CAPTURED': {
         const result = await saveToken(msg);
         sendResponse({ ok: result.accepted, ...result });
+        // 新 token 到手 → 自動關閉「自救流程」開嘅分頁
+        if (result.accepted && pendingCloseTabs.size > 0) {
+          for (const tabId of pendingCloseTabs) {
+            try {
+              await chrome.tabs.remove(tabId);
+            } catch {
+              /* 分頁可能已被使用者關咗 */
+            }
+          }
+          pendingCloseTabs.clear();
+        }
         break;
       }
 
@@ -282,6 +300,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       case 'OPEN_POWERBI': {
         const url = msg.url || 'https://app.powerbi.com/home';
         const bg = msg.background === true;
+        const closeOnCapture = msg.closeOnCapture === true;
         const [existing] = await chrome.tabs.query({ url: 'https://app.powerbi.com/*' });
         if (existing && existing.id != null) {
           if (bg) {
@@ -291,10 +310,14 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
             await chrome.tabs.update(existing.id, { active: true, url });
             await chrome.windows.update(existing.windowId, { focused: true }).catch(() => {});
           }
+          // 重用使用者本來嘅分頁 → 唔自動關，除非明確要求
+          if (closeOnCapture && msg.closeReused === true) pendingCloseTabs.add(existing.id);
+          sendResponse({ ok: true, tabId: existing.id, reused: true });
         } else {
-          await chrome.tabs.create({ url, active: !bg });
+          const tab = await chrome.tabs.create({ url, active: !bg });
+          if (closeOnCapture && tab.id != null) pendingCloseTabs.add(tab.id);
+          sendResponse({ ok: true, tabId: tab.id, reused: false });
         }
-        sendResponse({ ok: true });
         break;
       }
 

@@ -156,11 +156,15 @@
     }
 
     try {
-      var token = await ensurePbiToken({ foreground: true, onProgress: function (ev) {
-        if (ev.stage === 'waiting-powerbi' && window.PbiPageLoading) {
-          window.PbiPageLoading.update('等待 Power BI', '請確認已登入…');
-        }
-      }});
+      var token = await ensurePbiToken({
+        foreground: true,
+        closeOnCapture: true,
+        onProgress: function (ev) {
+          if (ev.stage === 'waiting-powerbi' && window.PbiPageLoading) {
+            window.PbiPageLoading.update('等待 Power BI', '已開啟 Power BI 攞 token，到手會自動關閉分頁…');
+          }
+        },
+      });
       if (!token) throw new Error('無法取得 Power BI token，請先登入');
 
       if (window.PbiPageLoading) window.PbiPageLoading.update('讀取匯出範本', '套用所選日期…');

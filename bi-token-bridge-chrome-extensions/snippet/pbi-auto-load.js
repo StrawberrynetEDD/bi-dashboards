@@ -41,6 +41,7 @@
       includePq: opts.includePq !== false,
       autoAnalyze: opts.autoAnalyze !== false,
       foregroundToken: !!opts.foregroundToken,
+      closeTokenTabOnCapture: !!opts.closeTokenTabOnCapture,
       onProgress: function (ev) {
         progressToOverlay(ev);
         if (typeof opts.onProgress === 'function') opts.onProgress(ev);
@@ -97,7 +98,7 @@
       mainBtn.disabled = true;
       mainBtn.textContent = '⏳ 載入中…';
 
-      runAllDatasets({ foregroundToken: true, useOverlay: true })
+      runAllDatasets({ foregroundToken: true, closeTokenTabOnCapture: true, useOverlay: true })
         .then(function () {
           mainBtn.textContent = '✓ 完成';
           setTimeout(function () {

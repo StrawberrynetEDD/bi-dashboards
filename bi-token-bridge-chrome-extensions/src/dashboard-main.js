@@ -91,8 +91,9 @@
 
     /**
      * 開／切換到 Power BI 分頁（讓你在那裡登入並產生 token）。
-     * 可傳字串 url，或 { url, background: true } —— background 模式喺背景開，
-     * 唔會搶焦點，適合「靜音攞 token」流程。
+     * 可傳字串 url，或物件：
+     *   { url, background: true }      — 背景開，唔搶焦點
+     *   { url, closeOnCapture: true }  — 攞到新 token 後自動關閉「新開」嘅分頁
      */
     openPowerBI: (opts) =>
       call('OPEN_POWERBI', typeof opts === 'string' ? { url: opts } : opts || {}),
