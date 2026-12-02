@@ -2675,8 +2675,25 @@
   };
 
   /**
-   * 確保有 token：冇就自動喺背景開 Power BI（已登入的話，分頁載入後
-   * inject-main 幾秒內就會捕捉到新 token），然後輪詢等佢出現。
+   * 只問 extension 儲存。匯出一定用呢個 token；
+   * localStorage 舊 token 唔算數，否則會跳過開 Power BI，匯出先爆 NO_TOKEN。
+   */
+  async function getExtensionToken() {
+    if (!window.PBITokenBridge || typeof window.PBITokenBridge.getToken !== 'function') return null;
+    try {
+      const res = await window.PBITokenBridge.getToken();
+      if (res && res.ok && res.token && !res.expired) {
+        persist(res);
+        return res.token;
+      }
+    } catch {
+      /* extension 未注入 */
+    }
+    return null;
+  }
+
+  /**
+   * 確保 extension 有可用 token。冇就開 Power BI，等捕捉到先返回。
    * 回傳 string | null（超時都冇 → 多數係未登入）。
    */
   window.ensurePbiToken = async function ensurePbiToken({
@@ -2687,11 +2704,19 @@
     /** true = 攞到新 token 後自動關閉「新開」嘅 Power BI 分頁 */
     closeOnCapture = false,
   } = {}) {
-    let token = await getPbiToken();
+    let token = await getExtensionToken();
     if (token) return token;
 
     if (!window.PBITokenBridge || typeof window.PBITokenBridge.openPowerBI !== 'function') {
       return null;
+    }
+
+    if (typeof onProgress === 'function') {
+      try {
+        onProgress({ stage: 'opening-powerbi' });
+      } catch {
+        /* noop */
+      }
     }
 
     try {
@@ -2699,14 +2724,14 @@
         background: !foreground,
         closeOnCapture,
       });
-    } catch {
-      /* 開唔到都繼續輪詢，可能分頁本身就開咗 */
+    } catch (err) {
+      console.warn('[pbi-bridge] 開 Power BI 失敗：', err);
     }
 
     const deadline = Date.now() + timeoutMs;
     while (Date.now() < deadline) {
       await new Promise((r) => setTimeout(r, 2000));
-      token = await getPbiToken();
+      token = await getExtensionToken();
       if (token) return token;
       if (typeof onProgress === 'function') {
         try {
