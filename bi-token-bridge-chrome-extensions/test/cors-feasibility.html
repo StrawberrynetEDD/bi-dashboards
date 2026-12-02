@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8" />
+<title>CORS 可行性測試（無 extension）</title>
+<style>
+  body { font-family: "Segoe UI", "Microsoft JhengHei", sans-serif; max-width: 900px;
+         margin: 28px auto; padding: 0 20px; background: #f9fafb; color: #1f2937; }
+  h1 { font-size: 19px; }
+  .card { background: #fff; border: 1px solid #e5e7eb; border-radius: 10px; padding: 16px; margin-bottom: 14px; }
+  h2 { font-size: 14px; margin: 0 0 10px; }
+  pre { background: #111827; color: #d1d5db; padding: 12px; border-radius: 8px;
+        font-size: 12px; line-height: 1.5; overflow: auto; max-height: 300px; margin: 10px 0 0; }
+  .ok { color: #059669; font-weight: 700; }
+  .bad { color: #dc2626; font-weight: 700; }
+  button { cursor: pointer; border: 1px solid #d1d5db; background: #fff; border-radius: 6px;
+           padding: 8px 14px; font-size: 13px; font-weight: 600; font-family: inherit; }
+  button:hover { background: #f3f4f6; }
+  button.primary { background: #106ebe; border-color: #106ebe; color: #fff; }
+  .note { font-size: 12px; color: #6b7280; line-height: 1.6; }
+  code { background: #f3f4f6; padding: 1px 5px; border-radius: 3px; font-size: 11px; }
+</style>
+</head>
+<body>
+  <h1>CORS 可行性測試</h1>
+  <p class="note">
+    本頁用 <code>file://</code> 開（雙擊），測試「完全不用 extension」時，
+    HTML 能否直接呼叫 Power BI 的兩個關鍵端點。
+  </p>
+
+  <div class="card">
+    <h2>目前環境</h2>
+    <pre id="env">載入中…</pre>
+  </div>
+
+  <div class="card">
+    <h2>測試 1：<code>api.powerbi.com</code>（官方 REST API）</h2>
+    <p class="note">若 CORS 通過，即使回 401/403 也會顯示「CORS 通過」。</p>
+    <button class="primary" onclick="testApi()">執行</button>
+    <pre id="r1">未執行</pre>
+  </div>
+
+  <div class="card">
+    <h2>測試 2：<code>wabi-*/export/xlsx</code>（真正拿 Excel 的端點）</h2>
+    <button class="primary" onclick="testExport()">執行</button>
+    <pre id="r2">未執行</pre>
+  </div>
+
+  <div class="card">
+    <h2>測試 3：<code>login.microsoftonline.com</code>（可否在瀏覽器做 OAuth）</h2>
+    <button class="primary" onclick="testAad()">執行</button>
+    <pre id="r3">未執行</pre>
+  </div>
+
+<script>
+  const out = (id, label, data, isErr) => {
+    const el = document.getElementById(id);
+    el.innerHTML = (isErr ? '<span class="bad">✗ ' : '<span class="ok">✓ ') + label + '</span>\n'
+                 + (typeof data === 'string' ? data : JSON.stringify(data, null, 2));
+  };
+
+  document.getElementById('env').textContent = JSON.stringify({
+    protocol: location.protocol,
+    origin: location.origin,
+    href: location.href.slice(0, 90),
+    isFile: location.protocol === 'file:',
+    cookieSupported: (function(){ try { document.cookie = 'c=1'; return document.cookie.includes('c=1'); } catch(e){ return 'throw:' + e.name; } })(),
+    localStorageSupported: (function(){ try { localStorage.setItem('k','1'); const v = localStorage.getItem('k'); localStorage.removeItem('k'); return v === '1'; } catch(e){ return 'throw:' + e.name; } })(),
+  }, null, 2);
+
+  async function probe(url, init, label) {
+    try {
+      const res = await fetch(url, init || {});
+      return { corsPassed: true, status: res.status, ok: res.ok,
+               note: 'CORS 通過（能讀到 status 就代表通過）' };
+    } catch (e) {
+      return { corsPassed: false, thrown: String(e.message || e),
+               note: 'CORS 被攔或網絡錯誤' };
+    }
+  }
+
+  async function testApi() {
+    const r = await probe('https://api.powerbi.com/v1.0/myorg/groups',
+      { method: 'GET', headers: { 'Accept': 'application/json' } });
+    out('r1', r.corsPassed ? 'api.powerbi.com CORS 通過' : 'api.powerbi.com CORS 失敗', r, !r.corsPassed);
+  }
+
+  async function testExport() {
+    const r = await probe(
+      'https://wabi-east-asia-a-primary-redirect.analysis.windows.net/export/xlsx',
+      { method: 'POST',
+        headers: { 'Content-Type': 'application/json;charset=UTF-8' },
+        body: '{}' });
+    out('r2', r.corsPassed ? 'export/xlsx CORS 通過' : 'export/xlsx CORS 失敗（預期）', r, !r.corsPassed);
+  }
+
+  async function testAad() {
+    const r = await probe(
+      'https://login.microsoftonline.com/15bd4ccf-7570-447b-9bb5-755c9d8a52ef/oauth2/v2.0/token',
+      { method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: 'grant_type=authorization_code&code=fake&client_id=fake' });
+    out('r3', r.corsPassed ? 'AAD token 端點 CORS 通過' : 'AAD CORS 失敗', r, !r.corsPassed);
+  }
+</script>
+</body>
+</html>

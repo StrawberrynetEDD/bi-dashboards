@@ -1,0 +1,293 @@
+{
+  "exportDataType": 2,
+  "executeSemanticQueryRequest": {
+    "version": "1.0.0",
+    "queries": [
+      {
+        "Query": {
+          "Commands": [
+            {
+              "SemanticQueryDataShapeCommand": {
+                "Query": {
+                  "Version": 2,
+                  "From": [{ "Name": "p", "Entity": "PQ_detail", "Type": 0 }],
+                  "Select": [
+                    {
+                      "Column": {
+                        "Expression": { "SourceRef": { "Source": "p" } },
+                        "Property": "PQ 號碼"
+                      },
+                      "Name": "PQ_detail.PQ No",
+                      "NativeReferenceName": "PQ號碼"
+                    },
+                    {
+                      "Column": {
+                        "Expression": { "SourceRef": { "Source": "p" } },
+                        "Property": "供應商號碼"
+                      },
+                      "Name": "PQ_detail.Vendor ID",
+                      "NativeReferenceName": "供應商號碼"
+                    },
+                    {
+                      "Column": {
+                        "Expression": { "SourceRef": { "Source": "p" } },
+                        "Property": "倉庫ASN進貨代號"
+                      },
+                      "Name": "PQ_detail.ASN No",
+                      "NativeReferenceName": "ASN No"
+                    },
+                    {
+                      "Column": {
+                        "Expression": { "SourceRef": { "Source": "p" } },
+                        "Property": "供應商"
+                      },
+                      "Name": "PQ_detail.Vendor Name",
+                      "NativeReferenceName": "Vendor Name"
+                    },
+                    {
+                      "Column": {
+                        "Expression": { "SourceRef": { "Source": "p" } },
+                        "Property": "創建PQ日期"
+                      },
+                      "Name": "PQ_detail.創建PQ日期",
+                      "NativeReferenceName": "創建PQ日期"
+                    },
+                    {
+                      "Column": {
+                        "Expression": { "SourceRef": { "Source": "p" } },
+                        "Property": "PO Posting Date"
+                      },
+                      "Name": "PQ_detail.PO Posting Date",
+                      "NativeReferenceName": "提交完成PQ日期1"
+                    },
+                    {
+                      "Column": {
+                        "Expression": { "SourceRef": { "Source": "p" } },
+                        "Property": "預計到倉日期"
+                      },
+                      "Name": "PQ_detail.預計到倉日期",
+                      "NativeReferenceName": "預計到倉日期"
+                    },
+                    {
+                      "Column": {
+                        "Expression": { "SourceRef": { "Source": "p" } },
+                        "Property": "實際到倉日期"
+                      },
+                      "Name": "PQ_detail.實際到倉日期",
+                      "NativeReferenceName": "實際到倉日期"
+                    },
+                    {
+                      "Column": {
+                        "Expression": { "SourceRef": { "Source": "p" } },
+                        "Property": "草莓系統入庫日期"
+                      },
+                      "Name": "PQ_detail.草莓系統入庫日期",
+                      "NativeReferenceName": "草莓系統入庫日期"
+                    },
+                    {
+                      "Column": {
+                        "Expression": { "SourceRef": { "Source": "p" } },
+                        "Property": "商品ID"
+                      },
+                      "Name": "PQ_detail.商品ID",
+                      "NativeReferenceName": "商品ID"
+                    },
+                    {
+                      "Column": {
+                        "Expression": { "SourceRef": { "Source": "p" } },
+                        "Property": "Maxdate_ForProdID_cost"
+                      },
+                      "Name": "PQ_detail.Maxdate_ForProdID_cost",
+                      "NativeReferenceName": "Total Cost (以最近一張PQ為準)"
+                    },
+                    {
+                      "Column": {
+                        "Expression": { "SourceRef": { "Source": "p" } },
+                        "Property": "PO輸入數量"
+                      },
+                      "Name": "Sum(PQ_detail.PO輸入數量)",
+                      "NativeReferenceName": "PQ輸入數量"
+                    },
+                    {
+                      "Column": {
+                        "Expression": { "SourceRef": { "Source": "p" } },
+                        "Property": "倉庫輸入數量"
+                      },
+                      "Name": "Sum(PQ_detail.倉庫輸入數量)",
+                      "NativeReferenceName": "倉庫輸入數量"
+                    },
+                    {
+                      "Column": {
+                        "Expression": { "SourceRef": { "Source": "p" } },
+                        "Property": "PO採購成本 HKD"
+                      },
+                      "Name": "Sum(PQ_detail.PO採購成本 HKD)",
+                      "NativeReferenceName": "PQ採購成本 HKD"
+                    },
+                    {
+                      "Column": {
+                        "Expression": { "SourceRef": { "Source": "p" } },
+                        "Property": "總採購成本 HKD"
+                      },
+                      "Name": "Sum(PQ_detail.總採購成本 HKD)",
+                      "NativeReferenceName": "總採購成本 HKD"
+                    },
+                    {
+                      "Column": {
+                        "Expression": { "SourceRef": { "Source": "p" } },
+                        "Property": "總收貨成本 HKD"
+                      },
+                      "Name": "Sum(PQ_detail.總收貨成本 HKD)",
+                      "NativeReferenceName": "總收貨成本 HKD"
+                    },
+                    {
+                      "Column": {
+                        "Expression": { "SourceRef": { "Source": "p" } },
+                        "Property": "Theme"
+                      },
+                      "Name": "PQ_detail.Theme",
+                      "NativeReferenceName": "Theme"
+                    },
+                    {
+                      "Column": {
+                        "Expression": { "SourceRef": { "Source": "p" } },
+                        "Property": "Category"
+                      },
+                      "Name": "PQ_detail.Category",
+                      "NativeReferenceName": "Category"
+                    },
+                    {
+                      "Column": {
+                        "Expression": { "SourceRef": { "Source": "p" } },
+                        "Property": "Brand"
+                      },
+                      "Name": "PQ_detail.Brand",
+                      "NativeReferenceName": "Brand"
+                    },
+                    {
+                      "Column": {
+                        "Expression": { "SourceRef": { "Source": "p" } },
+                        "Property": "Name"
+                      },
+                      "Name": "PQ_detail.Name",
+                      "NativeReferenceName": "Name"
+                    },
+                    {
+                      "Column": {
+                        "Expression": { "SourceRef": { "Source": "p" } },
+                        "Property": "Chinese Brand"
+                      },
+                      "Name": "PQ_detail.Chinese Brand",
+                      "NativeReferenceName": "Chinese Brand"
+                    },
+                    {
+                      "Column": {
+                        "Expression": { "SourceRef": { "Source": "p" } },
+                        "Property": "Chinese Name"
+                      },
+                      "Name": "PQ_detail.Chinese Name",
+                      "NativeReferenceName": "Chinese Name"
+                    },
+                    {
+                      "Column": {
+                        "Expression": { "SourceRef": { "Source": "p" } },
+                        "Property": "尺寸"
+                      },
+                      "Name": "PQ_detail.尺寸",
+                      "NativeReferenceName": "尺寸"
+                    },
+                    {
+                      "Column": {
+                        "Expression": { "SourceRef": { "Source": "p" } },
+                        "Property": "類型"
+                      },
+                      "Name": "PQ_detail.類型",
+                      "NativeReferenceName": "類型"
+                    },
+                    {
+                      "Column": {
+                        "Expression": { "SourceRef": { "Source": "p" } },
+                        "Property": "XY MHS 廠商"
+                      },
+                      "Name": "Sum(PQ_detail.isXYMHSVendor)",
+                      "NativeReferenceName": "isXYMHSVendor"
+                    }
+                  ],
+                  "OrderBy": [
+                    {
+                      "Direction": 1,
+                      "Expression": {
+                        "Column": {
+                          "Expression": { "SourceRef": { "Source": "p" } },
+                          "Property": "商品ID"
+                        }
+                      }
+                    }
+                  ]
+                },
+                "Binding": {
+                  "Primary": {
+                    "Groupings": [
+                      {
+                        "Projections": [
+                          0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23,
+                          24
+                        ]
+                      }
+                    ]
+                  },
+                  "DataReduction": {
+                    "Primary": { "Top": { "Count": 1000000 } },
+                    "Secondary": { "Top": { "Count": 100 } }
+                  },
+                  "Version": 1
+                }
+              }
+            },
+            {
+              "ExportDataCommand": {
+                "Columns": [
+                  { "QueryName": "PQ_detail.PQ No", "Name": "PQ號碼" },
+                  { "QueryName": "PQ_detail.Vendor ID", "Name": "供應商號碼" },
+                  { "QueryName": "PQ_detail.ASN No", "Name": "倉庫ASN進貨代號" },
+                  { "QueryName": "PQ_detail.Vendor Name", "Name": "供應商" },
+                  { "QueryName": "PQ_detail.創建PQ日期", "Name": "創建PQ日期" },
+                  { "QueryName": "PQ_detail.PO Posting Date", "Name": "提交完成PQ日期" },
+                  { "QueryName": "PQ_detail.預計到倉日期", "Name": "預計到倉日期" },
+                  { "QueryName": "PQ_detail.實際到倉日期", "Name": "實際到倉日期" },
+                  { "QueryName": "PQ_detail.草莓系統入庫日期", "Name": "草莓系統入庫日期" },
+                  { "QueryName": "PQ_detail.商品ID", "Name": "商品ID" },
+                  {
+                    "QueryName": "PQ_detail.Maxdate_ForProdID_cost",
+                    "Name": "Total Cost (以最近一張PQ為準)"
+                  },
+                  { "QueryName": "Sum(PQ_detail.PO輸入數量)", "Name": "PQ輸入數量" },
+                  { "QueryName": "Sum(PQ_detail.倉庫輸入數量)", "Name": "倉庫輸入數量" },
+                  { "QueryName": "Sum(PQ_detail.PO採購成本 HKD)", "Name": "PQ採購成本 HKD" },
+                  { "QueryName": "Sum(PQ_detail.總採購成本 HKD)", "Name": "總採購成本 HKD" },
+                  { "QueryName": "Sum(PQ_detail.總收貨成本 HKD)", "Name": "總收貨成本 HKD" },
+                  { "QueryName": "PQ_detail.Theme", "Name": "Theme" },
+                  { "QueryName": "PQ_detail.Category", "Name": "Category" },
+                  { "QueryName": "PQ_detail.Brand", "Name": "Brand" },
+                  { "QueryName": "PQ_detail.Name", "Name": "Name" },
+                  { "QueryName": "PQ_detail.Chinese Brand", "Name": "Chinese Brand" },
+                  { "QueryName": "PQ_detail.Chinese Name", "Name": "Chinese Name" },
+                  { "QueryName": "PQ_detail.尺寸", "Name": "尺寸" },
+                  { "QueryName": "PQ_detail.類型", "Name": "類型" },
+                  { "QueryName": "Sum(PQ_detail.isXYMHSVendor)", "Name": "XY MHS 廠商" }
+                ],
+                "Ordering": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24],
+                "FiltersDescription": "No filters applied"
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "cancelQueries": [],
+    "modelId": 2129884,
+    "userPreferredLocale": "en-US"
+  },
+  "artifactId": 2116076,
+  "rowLimitOption": 0
+}

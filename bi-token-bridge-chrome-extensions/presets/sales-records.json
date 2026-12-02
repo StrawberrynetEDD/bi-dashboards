@@ -1,0 +1,320 @@
+{
+  "exportDataType": 2,
+  "executeSemanticQueryRequest": {
+    "version": "1.0.0",
+    "queries": [
+      {
+        "Query": {
+          "Commands": [
+            {
+              "SemanticQueryDataShapeCommand": {
+                "Query": {
+                  "Version": 2,
+                  "From": [
+                    { "Name": "d", "Entity": "DIM_Date", "Type": 0 },
+                    { "Name": "d1", "Entity": "DIM_SOId_Header", "Type": 0 },
+                    { "Name": "m", "Entity": "Measure", "Type": 0 },
+                    { "Name": "d2", "Entity": "DIM_Affiliate", "Type": 0 },
+                    { "Name": "d3", "Entity": "DIM_ProdID_Master", "Type": 0 },
+                    { "Name": "r", "Entity": "ReportPLDimension", "Type": 0 },
+                    { "Name": "m1", "Entity": "MearsurePL", "Type": 0 }
+                  ],
+                  "Select": [
+                    {
+                      "Column": {
+                        "Expression": { "SourceRef": { "Source": "d" } },
+                        "Property": "Year"
+                      },
+                      "Name": "DIM_Date.Year",
+                      "NativeReferenceName": "Year"
+                    },
+                    {
+                      "Column": {
+                        "Expression": { "SourceRef": { "Source": "d" } },
+                        "Property": "MonthName"
+                      },
+                      "Name": "DIM_Date.MonthName",
+                      "NativeReferenceName": "Month"
+                    },
+                    {
+                      "Column": {
+                        "Expression": { "SourceRef": { "Source": "d1" } },
+                        "Property": "Business Unit"
+                      },
+                      "Name": "DIM_SOId_Header.Business Unit",
+                      "NativeReferenceName": "Business Unit"
+                    },
+                    {
+                      "Measure": {
+                        "Expression": { "SourceRef": { "Source": "m" } },
+                        "Property": "Net Sales (Refund)"
+                      },
+                      "Name": "Measure.Net Sales (Refund)",
+                      "NativeReferenceName": "Net Sales (Refund)"
+                    },
+                    {
+                      "Measure": {
+                        "Expression": { "SourceRef": { "Source": "m" } },
+                        "Property": "Net Margin PL (Refund)"
+                      },
+                      "Name": "Measure.Net Margin PL (Refund)",
+                      "NativeReferenceName": "Net Margin PL (Refund)"
+                    },
+                    {
+                      "Measure": {
+                        "Expression": { "SourceRef": { "Source": "m" } },
+                        "Property": "Net Margin PL % (Refund)"
+                      },
+                      "Name": "Measure.Net Margin PL % (Refund)",
+                      "NativeReferenceName": "Net Margin PL % (Refund)"
+                    },
+                    {
+                      "Column": {
+                        "Expression": { "SourceRef": { "Source": "d2" } },
+                        "Property": "AffiliateName"
+                      },
+                      "Name": "DIM_Affiliate.AffiliateName",
+                      "NativeReferenceName": "Affiliate Name"
+                    },
+                    {
+                      "Column": {
+                        "Expression": { "SourceRef": { "Source": "d3" } },
+                        "Property": "ProdId"
+                      },
+                      "Name": "DIM_ProdID_Master.ProdId",
+                      "NativeReferenceName": "Product ID"
+                    },
+                    {
+                      "Column": {
+                        "Expression": { "SourceRef": { "Source": "d3" } },
+                        "Property": "Brand"
+                      },
+                      "Name": "DIM_ProdID_Master.Brand",
+                      "NativeReferenceName": "Brand Name"
+                    },
+                    {
+                      "Column": {
+                        "Expression": { "SourceRef": { "Source": "d3" } },
+                        "Property": "Product Name_Chinese"
+                      },
+                      "Name": "DIM_ProdID_Master.Product Name_Chinese",
+                      "NativeReferenceName": "Product Name TC"
+                    },
+                    {
+                      "Column": {
+                        "Expression": { "SourceRef": { "Source": "d3" } },
+                        "Property": "ProdSize"
+                      },
+                      "Name": "DIM_ProdID_Master.ProdSize",
+                      "NativeReferenceName": "Product Size"
+                    },
+                    {
+                      "Measure": {
+                        "Expression": { "SourceRef": { "Source": "m" } },
+                        "Property": "Net Postage"
+                      },
+                      "Name": "Measure.Net Postage",
+                      "NativeReferenceName": "Net Postage"
+                    },
+                    {
+                      "Measure": {
+                        "Expression": { "SourceRef": { "Source": "m" } },
+                        "Property": "Net Postage %"
+                      },
+                      "Name": "Measure.Net Postage %",
+                      "NativeReferenceName": "Net Postage %"
+                    },
+                    {
+                      "Measure": {
+                        "Expression": { "SourceRef": { "Source": "m" } },
+                        "Property": "Total Qty (Net)"
+                      },
+                      "Name": "Measure.Total Qty (Net)",
+                      "NativeReferenceName": "Total Qty (Net)"
+                    },
+                    {
+                      "Measure": {
+                        "Expression": { "SourceRef": { "Source": "m" } },
+                        "Property": "No of Orders"
+                      },
+                      "Name": "Measure.No of Orders",
+                      "NativeReferenceName": "No. of Orders"
+                    },
+                    {
+                      "Measure": {
+                        "Expression": { "SourceRef": { "Source": "m" } },
+                        "Property": "Product Cost"
+                      },
+                      "Name": "Measure.Product Cost",
+                      "NativeReferenceName": "Product Cost"
+                    },
+                    {
+                      "Measure": {
+                        "Expression": { "SourceRef": { "Source": "m" } },
+                        "Property": "Total Qty"
+                      },
+                      "Name": "Measure.Total Qty",
+                      "NativeReferenceName": "Total Qty"
+                    }
+                  ],
+                  "Where": [
+                    {
+                      "Condition": {
+                        "In": {
+                          "Expressions": [
+                            {
+                              "Column": {
+                                "Expression": { "SourceRef": { "Source": "d2" } },
+                                "Property": "AffiliateName"
+                              }
+                            }
+                          ],
+                          "Values": [[{ "Literal": { "Value": "'Cosmetify'" } }]]
+                        }
+                      }
+                    },
+                    {
+                      "Condition": {
+                        "In": {
+                          "Expressions": [
+                            {
+                              "Column": {
+                                "Expression": { "SourceRef": { "Source": "r" } },
+                                "Property": "PLdimension Fields"
+                              }
+                            }
+                          ],
+                          "Values": [
+                            [{ "Literal": { "Value": "'''DIM_Affiliate''[AffiliateName]'" } }],
+                            [{ "Literal": { "Value": "'''DIM_Date''[Year]'" } }],
+                            [{ "Literal": { "Value": "'''DIM_Date''[MonthName]'" } }],
+                            [{ "Literal": { "Value": "'''DIM_SOId_Header''[Business Unit]'" } }],
+                            [{ "Literal": { "Value": "'''DIM_ProdID_Master''[ProdId]'" } }],
+                            [{ "Literal": { "Value": "'''DIM_ProdID_Master''[Brand]'" } }],
+                            [{ "Literal": { "Value": "'''DIM_ProdID_Master''[Product Name_Chinese]'" } }],
+                            [{ "Literal": { "Value": "'''DIM_ProdID_Master''[ProdSize]'" } }]
+                          ]
+                        }
+                      }
+                    },
+                    {
+                      "Condition": {
+                        "In": {
+                          "Expressions": [
+                            {
+                              "Column": {
+                                "Expression": { "SourceRef": { "Source": "d" } },
+                                "Property": "Year"
+                              }
+                            }
+                          ],
+                          "Values": [[{ "Literal": { "Value": "2026L" } }]]
+                        }
+                      }
+                    },
+                    {
+                      "Condition": {
+                        "In": {
+                          "Expressions": [
+                            {
+                              "Column": {
+                                "Expression": { "SourceRef": { "Source": "m1" } },
+                                "Property": "MearsurePL Fields"
+                              }
+                            }
+                          ],
+                          "Values": [
+                            [{ "Literal": { "Value": "'''Measure''[Net Sales (Refund)]'" } }],
+                            [{ "Literal": { "Value": "'''Measure''[Net Postage]'" } }],
+                            [{ "Literal": { "Value": "'''Measure''[Net Postage %]'" } }],
+                            [{ "Literal": { "Value": "'''Measure''[Net Margin PL (Refund)]'" } }],
+                            [{ "Literal": { "Value": "'''Measure''[Net Margin PL % (Refund)]'" } }],
+                            [{ "Literal": { "Value": "'''Measure''[Total Qty (Net)]'" } }],
+                            [{ "Literal": { "Value": "'''Measure''[No of Orders]'" } }],
+                            [{ "Literal": { "Value": "'''Measure''[Product Cost]'" } }],
+                            [{ "Literal": { "Value": "'''Measure''[Total Qty]'" } }]
+                          ]
+                        }
+                      }
+                    },
+                    {
+                      "Condition": {
+                        "In": {
+                          "Expressions": [
+                            {
+                              "Column": {
+                                "Expression": { "SourceRef": { "Source": "d1" } },
+                                "Property": "Business Unit"
+                              }
+                            }
+                          ],
+                          "Values": [[{ "Literal": { "Value": "'EDD'" } }]]
+                        }
+                      }
+                    }
+                  ],
+                  "OrderBy": [
+                    {
+                      "Direction": 1,
+                      "Expression": {
+                        "Column": {
+                          "Expression": { "SourceRef": { "Source": "d" } },
+                          "Property": "Year"
+                        }
+                      }
+                    }
+                  ]
+                },
+                "Binding": {
+                  "Primary": {
+                    "Groupings": [
+                      {
+                        "Projections": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16],
+                        "Subtotal": 1
+                      }
+                    ]
+                  },
+                  "DataReduction": {
+                    "Primary": { "Top": { "Count": 1000000 } },
+                    "Secondary": { "Top": { "Count": 100 } }
+                  },
+                  "Version": 1
+                }
+              }
+            },
+            {
+              "ExportDataCommand": {
+                "Columns": [
+                  { "QueryName": "DIM_Date.Year", "Name": "Year" },
+                  { "QueryName": "DIM_Date.MonthName", "Name": "Month" },
+                  { "QueryName": "DIM_SOId_Header.Business Unit", "Name": "Business Unit" },
+                  { "QueryName": "Measure.Net Sales (Refund)", "Name": "Net Sales (Refund)" },
+                  { "QueryName": "Measure.Net Margin PL (Refund)", "Name": "Net Margin PL (Refund)" },
+                  { "QueryName": "Measure.Net Margin PL % (Refund)", "Name": "Net Margin PL % (Refund)" },
+                  { "QueryName": "DIM_Affiliate.AffiliateName", "Name": "Affiliate Name" },
+                  { "QueryName": "DIM_ProdID_Master.ProdId", "Name": "Product ID" },
+                  { "QueryName": "DIM_ProdID_Master.Brand", "Name": "Brand Name" },
+                  { "QueryName": "DIM_ProdID_Master.Product Name_Chinese", "Name": "Product Name TC" },
+                  { "QueryName": "DIM_ProdID_Master.ProdSize", "Name": "Product Size" },
+                  { "QueryName": "Measure.Net Postage", "Name": "Net Postage" },
+                  { "QueryName": "Measure.Net Postage %", "Name": "Net Postage %" },
+                  { "QueryName": "Measure.Total Qty (Net)", "Name": "Total Qty (Net)" },
+                  { "QueryName": "Measure.No of Orders", "Name": "No. of Orders" },
+                  { "QueryName": "Measure.Product Cost", "Name": "Product Cost" },
+                  { "QueryName": "Measure.Total Qty", "Name": "Total Qty" }
+                ],
+                "Ordering": [6, 0, 1, 2, 7, 8, 9, 10, 3, 11, 12, 4, 5, 13, 14, 15, 16],
+                "FiltersDescription": "Applied filters:\nAffiliateName is Cosmetify\nPLdimension is Affiliate Name, Year, Month, Business Unit, Product ID, Brand Name, Product Name TC, or Product Size\nYear is 2026\nMearsurePL is Net Sales (Refund), Net Postage, Net Postage %, Net Margin PL (Refund), Net Margin PL % (Refund), Total Qty (Net), No. of Orders, Product Cost, or Total Qty\nBusiness Unit is EDD"
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "cancelQueries": [],
+    "modelId": 2968880,
+    "userPreferredLocale": "en-US"
+  },
+  "artifactId": 3102277,
+  "rowLimitOption": 0
+}

@@ -1,0 +1,11 @@
+{
+  "name": "pbi-token-bridge",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Chrome extension：擷取 Power BI access token，供本機 Dashboard 呼叫 REST API。",
+  "scripts": {
+    "test": "node --test test/jwt.test.mjs",
+    "check": "node --check src/background.js && node --check src/jwt.js"
+  }
+}

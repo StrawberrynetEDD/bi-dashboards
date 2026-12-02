@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8" />
+<style>
+  :root {
+    --bg: #ffffff;
+    --fg: #1f2937;
+    --muted: #6b7280;
+    --line: #e5e7eb;
+    --pbi: #f2c811;
+    --blue: #106ebe;
+    --ok: #059669;
+    --warn: #b45309;
+    --bad: #dc2626;
+  }
+  * { box-sizing: border-box; }
+  body {
+    width: 420px;
+    margin: 0;
+    padding: 14px;
+    font-family: "Segoe UI", "Microsoft JhengHei", Tahoma, sans-serif;
+    font-size: 13px;
+    color: var(--fg);
+    background: var(--bg);
+  }
+  header { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
+  .logo {
+    width: 26px; height: 26px; border-radius: 6px; background: var(--pbi);
+    display: grid; place-items: center; font-weight: 800; color: #1a1a1a; font-size: 11px;
+  }
+  h1 { font-size: 14px; margin: 0; font-weight: 700; }
+  .ver { margin-left: auto; font-size: 10px; color: var(--muted); }
+
+  .status {
+    border: 1px solid var(--line); border-radius: 8px; padding: 10px;
+    margin-bottom: 10px; background: #fafafa;
+  }
+  .status-head { display: flex; align-items: center; gap: 6px; font-weight: 700; margin-bottom: 6px; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); flex: 0 0 auto; }
+  .dot.ok { background: var(--ok); }
+  .dot.warn { background: var(--warn); }
+  .dot.bad { background: var(--bad); }
+
+  dl { display: grid; grid-template-columns: 92px 1fr; gap: 3px 8px; margin: 0; }
+  dt { color: var(--muted); font-size: 11px; }
+  dd { margin: 0; font-size: 11px; word-break: break-all; }
+
+  .token-box {
+    margin-top: 8px; position: relative;
+  }
+  textarea {
+    width: 100%; height: 62px; resize: none; font-family: ui-monospace, Consolas, monospace;
+    font-size: 10px; line-height: 1.35; border: 1px solid var(--line); border-radius: 6px;
+    padding: 6px; color: #374151; background: #fff; word-break: break-all;
+  }
+
+  .row { display: flex; gap: 6px; margin-top: 8px; }
+  button {
+    flex: 1; cursor: pointer; border: 1px solid var(--line); border-radius: 6px;
+    padding: 7px 8px; font-size: 12px; font-weight: 600; background: #fff; color: var(--fg);
+    font-family: inherit;
+  }
+  button:hover { background: #f3f4f6; }
+  button.primary { background: var(--blue); border-color: var(--blue); color: #fff; }
+  button.primary:hover { background: #0d5aa0; }
+  button.ghost { flex: 0 0 auto; padding: 7px 10px; }
+  button:disabled { opacity: .5; cursor: not-allowed; }
+
+  .hint { font-size: 11px; color: var(--muted); line-height: 1.5; margin-top: 10px; }
+  .hint b { color: var(--fg); }
+  .steps { margin: 6px 0 0; padding-left: 16px; }
+  .steps li { margin-bottom: 3px; }
+  .msg { font-size: 11px; margin-top: 8px; min-height: 14px; }
+  .msg.ok { color: var(--ok); }
+  .msg.bad { color: var(--bad); }
+  code { background: #f3f4f6; padding: 1px 4px; border-radius: 3px; font-size: 10px; }
+</style>
+</head>
+<body>
+  <header>
+    <div class="logo">BI</div>
+    <h1>EDD BI Token Bridge</h1>
+    <span class="ver">v1.0.0</span>
+  </header>
+
+  <div class="status">
+    <div class="status-head"><span class="dot" id="dot"></span><span id="statusText">檢查中…</span></div>
+    <dl>
+      <dt>帳號</dt><dd id="who">—</dd>
+      <dt>Tenant</dt><dd id="tid">—</dd>
+      <dt>有效至</dt><dd id="exp">—</dd>
+      <dt>API 實測</dt><dd id="verify">—</dd>
+    </dl>
+    <div class="token-box">
+      <textarea id="token" readonly placeholder="尚未擷取 token"></textarea>
+    </div>
+    <div class="row">
+      <button id="copy" class="primary">複製 Token</button>
+      <button id="verifyBtn" class="ghost">重驗</button>
+      <button id="rescan" class="ghost">重抓</button>
+      <button id="clear" class="ghost">清除</button>
+    </div>
+    <div class="msg" id="msg"></div>
+  </div>
+
+  <details style="margin-bottom:10px">
+    <summary style="cursor:pointer;font-size:12px;font-weight:600;color:#374151;padding:4px 0">
+      手動貼上 Token（擷取失敗時備用）
+    </summary>
+    <div style="border:1px solid var(--line);border-radius:8px;padding:10px;margin-top:6px;background:#fafafa">
+      <textarea id="manual" placeholder="貼上 Bearer token 或完整的 Authorization: Bearer ..." style="height:54px"></textarea>
+      <div class="row">
+        <button id="manualSave" class="primary">儲存並驗證</button>
+      </div>
+      <div class="hint" style="margin-top:6px">
+        取得方法：開 Power BI → F12 → Network → 揀任何一條去 api.powerbi.com 的請求 →
+        Request Headers 裡面的 <code>Authorization: Bearer eyJ…</code> 整段複製。
+      </div>
+    </div>
+  </details>
+
+  <button id="openPbi" style="width:100%">開啟 Power BI（登入以產生 Token）</button>
+
+  <div class="hint">
+    <b>使用步驟</b>
+    <ol class="steps">
+      <li>按上面按鈕開 Power BI 並登入</li>
+      <li>隨便開一個 report，令它呼叫 API</li>
+      <li>回到 Dashboard 按「PowerBI」，token 會自動注入</li>
+    </ol>
+    <div style="margin-top:8px">
+      Dashboard 內可直接用：<code>await PBITokenBridge.getToken()</code>
+    </div>
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+</html>

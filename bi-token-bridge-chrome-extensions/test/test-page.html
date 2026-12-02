@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8" />
+<title>EDD BI Token Bridge — 測試頁</title>
+<style>
+  body { font-family: "Segoe UI", "Microsoft JhengHei", sans-serif; max-width: 860px;
+         margin: 32px auto; padding: 0 20px; color: #1f2937; background: #f9fafb; }
+  h1 { font-size: 20px; }
+  .card { background: #fff; border: 1px solid #e5e7eb; border-radius: 10px; padding: 16px; margin-bottom: 14px; }
+  h2 { font-size: 14px; margin: 0 0 10px; }
+  button { cursor: pointer; border: 1px solid #d1d5db; background: #fff; border-radius: 6px;
+           padding: 7px 12px; font-size: 13px; font-weight: 600; margin-right: 6px; font-family: inherit; }
+  button:hover { background: #f3f4f6; }
+  button.primary { background: #106ebe; border-color: #106ebe; color: #fff; }
+  pre { background: #111827; color: #d1d5db; padding: 12px; border-radius: 8px; overflow: auto;
+        font-size: 11.5px; line-height: 1.5; max-height: 380px; margin: 10px 0 0; }
+  .ok { color: #059669; font-weight: 700; }
+  .bad { color: #dc2626; font-weight: 700; }
+  .note { font-size: 12px; color: #6b7280; line-height: 1.6; }
+  a { color: #106ebe; }
+</style>
+</head>
+<body>
+  <h1>EDD BI Token Bridge 測試頁</h1>
+  <p class="note">
+    本頁請用 <code>file://</code> 開（雙擊即可），模擬你 Dashboard 的環境。
+    先安裝 extension，然後按下面按鈕。
+  </p>
+
+  <div class="card">
+    <h2>1. 環境檢查</h2>
+    <button class="primary" onclick="checkEnv()">檢查 PBITokenBridge 是否存在</button>
+    <pre id="out1">未執行</pre>
+  </div>
+
+  <div class="card">
+    <h2>2. 取 Token</h2>
+    <button class="primary" onclick="getToken()">GET_TOKEN</button>
+    <button onclick="getStatus()">GET_STATUS</button>
+    <button onclick="verify()">REVERIFY（打真實 API）</button>
+    <pre id="out2">未執行</pre>
+  </div>
+
+  <div class="card">
+    <h2>3. 用 Token 打 API</h2>
+    <button onclick="callApi()">GET /v1.0/myorg/groups（經 extension 代理）</button>
+    <pre id="out3">未執行</pre>
+  </div>
+
+  <div class="card">
+    <h2>4. 開 Power BI</h2>
+    <button onclick="openPbi()">開啟 Power BI 登入</button>
+    <div class="note" style="margin-top:8px">
+      登入後隨便開一個 report，extension 會自動捕捉 token 並推回本頁。
+    </div>
+    <pre id="out4">未執行</pre>
+  </div>
+
+<script>
+  const mask = (t) => (t ? `${t.slice(0, 24)}…${t.slice(-12)}（共 ${t.length} 字元）` : '（無）');
+
+  function print(id, label, data, isError) {
+    const el = document.getElementById(id);
+    const head = isError ? '<span class="bad">✗ ' + label + '</span>' : '<span class="ok">✓ ' + label + '</span>';
+    el.innerHTML = head + '\n' + (typeof data === 'string' ? data : JSON.stringify(data, null, 2));
+  }
+
+  async function checkEnv() {
+    const present = typeof window.PBITokenBridge === 'object' && window.PBITokenBridge !== null;
+    print('out1', present ? 'PBITokenBridge 已載入' : '找不到 PBITokenBridge', {
+      present,
+      version: present ? window.PBITokenBridge.version : null,
+      methods: present ? Object.keys(window.PBITokenBridge) : [],
+      hint: present ? null : '請確認 extension 已啟用，並已勾選「允許存取檔案網址」'
+    }, !present);
+  }
+
+  async function getToken() {
+    if (!window.PBITokenBridge) return print('out2', '未載入 bridge', '請先按上面檢查', true);
+    try {
+      const res = await window.PBITokenBridge.getToken();
+      const view = { ...res, token: mask(res.token) };
+      print('out2', res.ok ? '已取得 token' : '取不到 token', view, !res.ok);
+    } catch (e) { print('out2', '錯誤', String(e.message || e), true); }
+  }
+
+  async function getStatus() {
+    if (!window.PBITokenBridge) return print('out2', '未載入 bridge', '請先按上面檢查', true);
+    try {
+      const res = await window.PBITokenBridge.getStatus();
+      print('out2', '狀態', { ...res, token: mask(res.token) }, false);
+    } catch (e) { print('out2', '錯誤', String(e.message || e), true); }
+  }
+
+  async function verify() {
+    if (!window.PBITokenBridge) return print('out2', '未載入 bridge', '請先按上面檢查', true);
+    try {
+      const res = await window.PBITokenBridge.verify();
+      print('out2', 'API 驗證結果', res, !(res && res.ok && res.verify && res.verify.ok));
+    } catch (e) { print('out2', '錯誤', String(e.message || e), true); }
+  }
+
+  async function callApi() {
+    if (!window.PBITokenBridge) return print('out3', '未載入 bridge', '請先按上面檢查', true);
+    try {
+      const res = await window.PBITokenBridge.apiFetch('/v1.0/myorg/groups');
+      const summary = res && res.data && Array.isArray(res.data.value)
+        ? { status: res.status, ok: res.ok, workspaces: res.data.value.map(w => w.name) }
+        : res;
+      print('out3', `HTTP ${res.status}`, summary, !res.ok);
+    } catch (e) { print('out3', '錯誤', String(e.message || e), true); }
+  }
+
+  async function openPbi() {
+    if (!window.PBITokenBridge) return print('out4', '未載入 bridge', '請先按上面檢查', true);
+    try {
+      await window.PBITokenBridge.openPowerBI();
+      print('out4', '已開啟 Power BI', '登入後 token 會自動推回', false);
+    } catch (e) { print('out4', '錯誤', String(e.message || e), true); }
+  }
+
+  // 自動被動接收推送
+  window.addEventListener('message', (ev) => {
+    if (ev.source !== window) return;
+    const d = ev.data;
+    if (d && d.source === 'pbi-token-bridge' && d.type === 'PBI_BRIDGE_PUSH' && d.event === 'token') {
+      print('out4', '收到推送 token', {
+        token: mask(d.payload.token),
+        expiresAtMs: d.payload.info && d.payload.info.expiresAtMs,
+        user: d.payload.info && d.payload.info.userPrincipalName,
+      }, false);
+    }
+  });
+
+  checkEnv();
+</script>
+</body>
+</html>

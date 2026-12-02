@@ -1,0 +1,25 @@
+﻿<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>整合測試</title></head>
+<body>
+<input type="file" accept=".xlsx" id="f0">
+<input type="file" accept=".xlsx" id="f1">
+<div id="result">未執行</div>
+<script src="https://cdn.sheetjs.com/xlsx-latest/package/dist/xlsx.full.min.js"></script>
+<script src="../snippet/pbi-bridge-snippet.js"></script>
+<script>
+window.__loadedFiles = [];
+document.querySelectorAll('input[type=file]').forEach((inp, i) => {
+  inp.addEventListener('change', async () => {
+    const f = inp.files[0];
+    if (!f) return;
+    const buf = await f.arrayBuffer();
+    const wb = XLSX.read(new Uint8Array(buf), { type: 'array' });
+    const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval: null });
+    window.__loadedFiles.push({ index: i, name: f.name, bytes: f.size, rows: rows.length,
+      sample: rows[0] ? Object.keys(rows[0]).slice(0,6) : [] });
+    document.getElementById('result').textContent =
+      `收到 ${f.name}：${f.size} bytes, ${rows.length} 筆`;
+  });
+});
+</script>
+</body></html>
