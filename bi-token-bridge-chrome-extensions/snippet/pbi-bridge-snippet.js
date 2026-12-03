@@ -282,6 +282,10 @@
     ensureToken = true,
     foregroundToken = false,
     closeTokenTabOnCapture = false,
+    /** (presetPayload) => patchedPayload：匯出前改 preset（例如套用全域日期/Affiliate） */
+    patchPayload = null,
+    /** (rows) => rows：解析後過濾/改寫資料列（會重新打包 xlsx 先注入） */
+    transformRows = null,
   } = {}) {
     if (!payloadName) throw new Error('autoLoadPreset 需要 payloadName');
     if (!target) throw new Error('autoLoadPreset 需要 target（sales / inventory / pq）');
@@ -317,8 +321,23 @@
     }
 
     const outName = filename || `${payloadName}.xlsx`;
+
+    // 有 patchPayload 就先攞 preset 改完先匯出（例如套用全域篩選嘅日期/Affiliate）；
+    // 冇就照舊俾 null，extension 用原裝 preset。
+    let body = null;
+    if (typeof patchPayload === 'function') {
+      if (typeof window.PBITokenBridge.getPresetJson !== 'function') {
+        throw new Error('extension 版本太舊：唔支援 getPresetJson（請更新 EDD BI Token Bridge）');
+      }
+      const presetRes = await window.PBITokenBridge.getPresetJson(payloadName);
+      if (!presetRes || !presetRes.ok || !presetRes.payload) {
+        throw new Error(`無法載入 preset「${payloadName}」做篩選套用`);
+      }
+      body = patchPayload(presetRes.payload);
+    }
+
     report('exporting', { target, filename: outName, payloadName });
-    const res = await window.PBITokenBridge.exportXlsx(null, { payloadName, host });
+    const res = await window.PBITokenBridge.exportXlsx(body, body ? { host } : { payloadName, host });
 
     if (!res || !res.ok) {
       throw new Error(`匯出失敗：${(res && (res.error || `HTTP ${res.status}`)) || '未知錯誤'}`);
@@ -327,14 +346,20 @@
     report('parsing', { bytes: res.bytes });
     const wb = XLSX.read(res.xlsxBase64, { type: 'base64' });
     const sheet = wb.Sheets[wb.SheetNames[0]];
-    const rows = XLSX.utils.sheet_to_json(sheet, { defval: null, raw: true });
+    let rows = XLSX.utils.sheet_to_json(sheet, { defval: null, raw: true });
 
     report('injecting', { rows: rows.length });
     const input = findFileInput(target);
     if (!input) throw new Error('找不到 dashboard 的檔案輸入框');
 
-    const bytes = Uint8Array.from(atob(res.xlsxBase64), (c) => c.charCodeAt(0));
-    const file = new File([bytes], outName, {
+    let injectBytes = Uint8Array.from(atob(res.xlsxBase64), (c) => c.charCodeAt(0));
+    if (typeof transformRows === 'function') {
+      rows = transformRows(rows);
+      const outWb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(outWb, XLSX.utils.json_to_sheet(rows), 'Data');
+      injectBytes = XLSX.write(outWb, { bookType: 'xlsx', type: 'array' });
+    }
+    const file = new File([injectBytes], outName, {
       type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
     });
 
@@ -343,9 +368,9 @@
     input.files = dt.files;
     input.dispatchEvent(new Event('change', { bubbles: true }));
 
-    report('done', { rows: rows.length, bytes: bytes.length, filename: outName, target, payloadName });
+    report('done', { rows: rows.length, bytes: injectBytes.length, filename: outName, target, payloadName });
 
-    return { ok: true, rows: rows.length, bytes: bytes.length, filename: outName, target, payloadName };
+    return { ok: true, rows: rows.length, bytes: injectBytes.length, filename: outName, target, payloadName };
   };
 
   /** 填「2. 載入產品庫存」 */
@@ -427,6 +452,10 @@
     foregroundToken = false,
     closeTokenTabOnCapture = false,
     onProgress,
+    /** 銷售記錄表專用：匯出前改 preset（例如套用全域篩選） */
+    patchSalesPayload = null,
+    /** 銷售記錄表專用：解析後過濾資料列 */
+    filterSalesRows = null,
   } = {}) {
     const report = (stage, detail) => {
       if (typeof onProgress === 'function') {
@@ -493,6 +522,8 @@
           target: step.target,
           filename: step.filename,
           ensureToken: false,
+          patchPayload: step.target === 'sales' ? patchSalesPayload : null,
+          transformRows: step.target === 'sales' ? filterSalesRows : null,
           onProgress: (ev) => report(ev.stage, { ...ev, parent: step.label }),
         });
         results.push({ ...step, ok: true, rows: r.rows });

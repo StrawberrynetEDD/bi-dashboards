@@ -35,6 +35,26 @@
         
         .filter-dropdown { position: absolute; top: 100%; left: 0; background: white; border: 1px solid #e5e7eb; border-radius: 0.375rem; box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1); padding: 0.5rem; z-index: 50; min-width: 180px; cursor: auto; user-select: auto;}
         .filter-input { user-select: auto !important; cursor: text !important; }
+
+        /* 最右直向切換列：固定在視窗右側、垂直置中。#app 留出同寬空位，避免蓋住捲軸。 */
+        #app { padding-right: 46px; box-sizing: border-box; }
+        .bi-switcher {
+            position: fixed; right: 0; top: 50%; transform: translateY(-50%);
+            z-index: 80; display: flex; flex-direction: column;
+            background: #fff; border: 1px solid #e2e8f0; border-right: 0;
+            border-radius: 14px 0 0 14px;
+            box-shadow: -8px 0 24px -10px rgba(15, 23, 42, .28);
+            overflow: hidden;
+        }
+        .bi-switcher a {
+            writing-mode: vertical-rl; text-orientation: mixed;
+            padding: 18px 11px; font-size: 13px; font-weight: 800;
+            letter-spacing: .18em; text-decoration: none; color: #475569;
+            border-bottom: 1px solid #e2e8f0; background: #fff;
+        }
+        .bi-switcher a:last-child { border-bottom: 0; }
+        .bi-switcher a:hover { background: #f8fafc; color: #0f172a; }
+        .bi-switcher a.is-active { background: #2563eb; color: #fff; }
     </style>
 </head>
 <body>
@@ -104,8 +124,9 @@
     </div>
 
     <div class="flex-1 overflow-y-auto bg-gray-100 relative w-full overflow-x-hidden" @click="closeAllPopups">
-        <div v-if="!isDataLoaded" class="absolute inset-0 flex flex-col items-center justify-center p-8 bg-white z-10 overflow-y-auto">
-            <div class="w-full max-w-6xl text-center my-auto">
+        <div v-if="!isDataLoaded" class="absolute inset-0 overflow-y-auto bg-white z-10">
+            <div class="min-h-full flex flex-col items-center justify-center p-8">
+            <div class="w-full max-w-6xl text-center">
                 <h1 class="text-4xl font-bold text-gray-800 mb-4">產品供需分析儀表板</h1>
                 <p class="text-gray-500 mb-10 text-lg">系統採純前端架構，您的機密 Excel 資料僅在本地瀏覽器解析，絕不上傳雲端，保證安全。</p>
                 <div class="flex flex-col md:flex-row space-y-6 md:space-y-0 md:space-x-6">
@@ -197,6 +218,7 @@
                     <button v-if="salesFile && invFile && !isProcessing" @click="processData" class="px-10 py-4 bg-blue-600 text-white text-lg rounded-xl font-bold shadow-lg hover:bg-blue-700 hover:shadow-xl transform hover:-translate-y-1 transition-all">立即開始運算分析</button>
                     <div v-if="isProcessing" class="flex flex-col items-center"><span class="text-blue-600 font-bold">正在解析 Excel 資料庫並執行關聯運算...</span></div>
                 </div>
+            </div>
             </div>
         </div>
 
@@ -2551,6 +2573,11 @@
             };
             
             const confirmResetData = () => {
+                // 清走供需資料 + 篩選存檔（filter 卡喺一鍵掣上方，重設就應該一齊清）
+                try {
+                    localStorage.removeItem('EDD_SUPPLY_DASHBOARD_STATE_V1');
+                    localStorage.removeItem('EDD_SUPPLY_FILTER_V1');
+                } catch (e) {}
                 isDataLoaded.value = false;
                 salesFile.value = null;
                 invFile.value = null;
@@ -3063,6 +3090,10 @@
     ensureToken = true,
     foregroundToken = false,
     closeTokenTabOnCapture = false,
+    /** (presetPayload) => patchedPayload：匯出前改 preset（例如套用全域日期/Affiliate） */
+    patchPayload = null,
+    /** (rows) => rows：解析後過濾/改寫資料列（會重新打包 xlsx 先注入） */
+    transformRows = null,
   } = {}) {
     if (!payloadName) throw new Error('autoLoadPreset 需要 payloadName');
     if (!target) throw new Error('autoLoadPreset 需要 target（sales / inventory / pq）');
@@ -3098,8 +3129,23 @@
     }
 
     const outName = filename || `${payloadName}.xlsx`;
+
+    // 有 patchPayload 就先攞 preset 改完先匯出（例如套用全域篩選嘅日期/Affiliate）；
+    // 冇就照舊俾 null，extension 用原裝 preset。
+    let body = null;
+    if (typeof patchPayload === 'function') {
+      if (typeof window.PBITokenBridge.getPresetJson !== 'function') {
+        throw new Error('extension 版本太舊：唔支援 getPresetJson（請更新 EDD BI Token Bridge）');
+      }
+      const presetRes = await window.PBITokenBridge.getPresetJson(payloadName);
+      if (!presetRes || !presetRes.ok || !presetRes.payload) {
+        throw new Error(`無法載入 preset「${payloadName}」做篩選套用`);
+      }
+      body = patchPayload(presetRes.payload);
+    }
+
     report('exporting', { target, filename: outName, payloadName });
-    const res = await window.PBITokenBridge.exportXlsx(null, { payloadName, host });
+    const res = await window.PBITokenBridge.exportXlsx(body, body ? { host } : { payloadName, host });
 
     if (!res || !res.ok) {
       throw new Error(`匯出失敗：${(res && (res.error || `HTTP ${res.status}`)) || '未知錯誤'}`);
@@ -3108,14 +3154,20 @@
     report('parsing', { bytes: res.bytes });
     const wb = XLSX.read(res.xlsxBase64, { type: 'base64' });
     const sheet = wb.Sheets[wb.SheetNames[0]];
-    const rows = XLSX.utils.sheet_to_json(sheet, { defval: null, raw: true });
+    let rows = XLSX.utils.sheet_to_json(sheet, { defval: null, raw: true });
 
     report('injecting', { rows: rows.length });
     const input = findFileInput(target);
     if (!input) throw new Error('找不到 dashboard 的檔案輸入框');
 
-    const bytes = Uint8Array.from(atob(res.xlsxBase64), (c) => c.charCodeAt(0));
-    const file = new File([bytes], outName, {
+    let injectBytes = Uint8Array.from(atob(res.xlsxBase64), (c) => c.charCodeAt(0));
+    if (typeof transformRows === 'function') {
+      rows = transformRows(rows);
+      const outWb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(outWb, XLSX.utils.json_to_sheet(rows), 'Data');
+      injectBytes = XLSX.write(outWb, { bookType: 'xlsx', type: 'array' });
+    }
+    const file = new File([injectBytes], outName, {
       type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
     });
 
@@ -3124,9 +3176,9 @@
     input.files = dt.files;
     input.dispatchEvent(new Event('change', { bubbles: true }));
 
-    report('done', { rows: rows.length, bytes: bytes.length, filename: outName, target, payloadName });
+    report('done', { rows: rows.length, bytes: injectBytes.length, filename: outName, target, payloadName });
 
-    return { ok: true, rows: rows.length, bytes: bytes.length, filename: outName, target, payloadName };
+    return { ok: true, rows: rows.length, bytes: injectBytes.length, filename: outName, target, payloadName };
   };
 
   /** 填「2. 載入產品庫存」 */
@@ -3208,6 +3260,10 @@
     foregroundToken = false,
     closeTokenTabOnCapture = false,
     onProgress,
+    /** 銷售記錄表專用：匯出前改 preset（例如套用全域篩選） */
+    patchSalesPayload = null,
+    /** 銷售記錄表專用：解析後過濾資料列 */
+    filterSalesRows = null,
   } = {}) {
     const report = (stage, detail) => {
       if (typeof onProgress === 'function') {
@@ -3274,6 +3330,8 @@
           target: step.target,
           filename: step.filename,
           ensureToken: false,
+          patchPayload: step.target === 'sales' ? patchSalesPayload : null,
+          transformRows: step.target === 'sales' ? filterSalesRows : null,
           onProgress: (ev) => report(ev.stage, { ...ev, parent: step.label }),
         });
         results.push({ ...step, ok: true, rows: r.rows });
@@ -3485,6 +3543,528 @@
 </script>
 <script>
 /**
+ * pbi-sales-scope.js — 把「日期範圍 + Affiliate」套用到銷售記錄表嘅查詢 payload
+ *
+ * 為什麼要獨立一支：供需頁「銷售記錄」同業績頁係同一張 Power BI 表，
+ * 兩邊都要用同一套 patch 邏輯（改 DAX 的 Year / AffiliateName 篩選、匯出後再逐行過濾）。
+ * 業績頁那份內嵌喺 pbi-sales-performance-autoload.js；供需頁唔會載入嗰支
+ * （嗰支會綁 #btn-pbi-load-sales 同自己一套 Affiliate 狀態），所以喺呢度提供
+ * 同樣嘅純函式版本，零狀態、零 DOM 依賴。
+ *
+ * 對外 API：
+ *   PbiSalesPayloadPatch.years(payload, fromDate, toDate)
+ *   PbiSalesPayloadPatch.affiliates(payload, names)
+ *   PbiSalesPayloadPatch.filterRows(rows, fromDate, toDate)
+ */
+(function () {
+  'use strict';
+
+  if (window.PbiSalesPayloadPatch && typeof window.PbiSalesPayloadPatch.years === 'function') {
+    return; // 已經有（例如業績頁自己嗰份），唔好覆寫
+  }
+
+  var MONTH_ORDER = [
+    'January', 'February', 'March', 'April', 'May', 'June',
+    'July', 'August', 'September', 'October', 'November', 'December',
+  ];
+
+  function normalizeMonth(raw) {
+    if (raw === null || raw === undefined) return null;
+    var str = String(raw).trim();
+    if (!str) return null;
+    var exactIdx = MONTH_ORDER.findIndex(function (m) {
+      return m.toLowerCase() === str.toLowerCase();
+    });
+    if (exactIdx !== -1) return MONTH_ORDER[exactIdx];
+    var num = parseInt(str, 10);
+    if (num >= 1 && num <= 12) return MONTH_ORDER[num - 1];
+    var abbrIdx = MONTH_ORDER.findIndex(function (m) {
+      return m.slice(0, 3).toLowerCase() === str.slice(0, 3).toLowerCase();
+    });
+    return abbrIdx !== -1 ? MONTH_ORDER[abbrIdx] : null;
+  }
+
+  function ymKey(year, monthName) {
+    if (!year || !monthName) return null;
+    var idx = MONTH_ORDER.indexOf(monthName);
+    if (idx < 0) return null;
+    return year * 100 + (idx + 1);
+  }
+
+  function yearsInRange(fromDate, toDate) {
+    var ys = [];
+    for (var y = fromDate.getFullYear(); y <= toDate.getFullYear(); y++) ys.push(y);
+    return ys;
+  }
+
+  function queryOf(payload) {
+    var q = payload &&
+      payload.executeSemanticQueryRequest &&
+      payload.executeSemanticQueryRequest.queries &&
+      payload.executeSemanticQueryRequest.queries[0] &&
+      payload.executeSemanticQueryRequest.queries[0].Query &&
+      payload.executeSemanticQueryRequest.queries[0].Query.Commands &&
+      payload.executeSemanticQueryRequest.queries[0].Query.Commands[0] &&
+      payload.executeSemanticQueryRequest.queries[0].Query.Commands[0].SemanticQueryDataShapeCommand &&
+      payload.executeSemanticQueryRequest.queries[0].Query.Commands[0].SemanticQueryDataShapeCommand.Query;
+    return q || null;
+  }
+
+  function exportCommandOf(payload) {
+    var cmds = payload &&
+      payload.executeSemanticQueryRequest &&
+      payload.executeSemanticQueryRequest.queries &&
+      payload.executeSemanticQueryRequest.queries[0] &&
+      payload.executeSemanticQueryRequest.queries[0].Query &&
+      payload.executeSemanticQueryRequest.queries[0].Query.Commands;
+    return (cmds && cmds[1]) || null;
+  }
+
+  function patchYears(payload, fromDate, toDate) {
+    var clone = JSON.parse(JSON.stringify(payload));
+    var years = yearsInRange(fromDate, toDate);
+    var q = queryOf(clone);
+    if (!q || !q.Where) return clone;
+
+    for (var i = 0; i < q.Where.length; i++) {
+      var cond = q.Where[i].Condition;
+      var list = cond && cond.In;
+      if (!list || !list.Expressions || !list.Expressions[0]) continue;
+      var col = list.Expressions[0].Column;
+      if (!col || col.Property !== 'Year') continue;
+      list.Values = years.map(function (y) {
+        return [{ Literal: { Value: y + 'L' } }];
+      });
+    }
+
+    var exportCmd = exportCommandOf(clone);
+    if (exportCmd && exportCmd.ExportDataCommand && exportCmd.ExportDataCommand.FiltersDescription) {
+      exportCmd.ExportDataCommand.FiltersDescription =
+        exportCmd.ExportDataCommand.FiltersDescription.replace(
+          /Year is \d+/,
+          'Year is ' + years.join(' or ')
+        );
+    }
+    return clone;
+  }
+
+  /** DAX 字串 literal：外層單引號、內部單引號雙寫 */
+  function toDaxStringLiteral(name) {
+    return "'" + String(name).replace(/'/g, "''") + "'";
+  }
+
+  function patchAffiliates(payload, names) {
+    if (!Array.isArray(names) || names.length === 0) return payload;
+    var clone = JSON.parse(JSON.stringify(payload));
+    var q = queryOf(clone);
+    if (q && q.Where) {
+      for (var i = 0; i < q.Where.length; i++) {
+        var cond = q.Where[i].Condition;
+        var list = cond && cond.In;
+        if (!list || !list.Expressions || !list.Expressions[0]) continue;
+        var col = list.Expressions[0].Column;
+        if (!col || col.Property !== 'AffiliateName') continue;
+        list.Values = names.map(function (n) {
+          return [{ Literal: { Value: toDaxStringLiteral(n) } }];
+        });
+      }
+    }
+
+    var exportCmd = exportCommandOf(clone);
+    if (exportCmd && exportCmd.ExportDataCommand && exportCmd.ExportDataCommand.FiltersDescription) {
+      exportCmd.ExportDataCommand.FiltersDescription =
+        exportCmd.ExportDataCommand.FiltersDescription.replace(
+          /AffiliateName is [^\n]*/,
+          'AffiliateName is ' + names.join(', ')
+        );
+    }
+    return clone;
+  }
+
+  function filterRows(rows, fromDate, toDate) {
+    var fromYm = fromDate.getFullYear() * 100 + (fromDate.getMonth() + 1);
+    var toYm = toDate.getFullYear() * 100 + (toDate.getMonth() + 1);
+    return (rows || []).filter(function (row) {
+      var year = parseInt(String(row.Year || row['年度'] || '').trim(), 10);
+      var month = normalizeMonth(row.Month || row['月份']);
+      var key = ymKey(year, month);
+      if (key == null) return false;
+      return key >= fromYm && key <= toYm;
+    });
+  }
+
+  window.PbiSalesPayloadPatch = {
+    years: patchYears,
+    affiliates: patchAffiliates,
+    filterRows: filterRows,
+  };
+})();
+</script>
+<script>
+/**
+ * pbi-affiliate-filter.js — 「日期範圍 + Affiliate 多選」篩選控件（兩頁共用）
+ *
+ * 只負責 UI 與狀態，唔綁任何頁面嘅載入掣：
+ *   - 日期：#pbi-date-from / #pbi-date-to（HTML 內已存在）
+ *   - Affiliate：#pbi-affiliate-toggle / -panel / -list / -search / -all / -none / -summary / -status
+ *
+ * 對外 API：
+ *   PbiAffiliateGetSelected() -> string[]
+ *   PbiAffiliateSetSelected(names)
+ *   PbiAffiliateReady() -> bool
+ *   PbiAffiliateWhenReady(cb)   等到清單載入完（或失敗用預設值）才 call
+ *   PbiAffiliateReload()        重新拉清單
+ *   PbiDateGetRange() -> { from: Date|null, to: Date|null, valid: bool }
+ *   PbiDateSetDefaults()        預設：去年 1/1 → 昨日 23:59（若輸入框為空）
+ *   PbiDateToInputValue(d) / PbiDateToDatetimeLocalValue(d)
+ *   PbiDateParseInput(v) / PbiDateParseDatetimeLocal(v)
+ *
+ * 變更通知：
+ *   window.onAffiliateChanged      有勾選改動時（全選／清除／逐個勾）
+ *   window.onFilterDateChanged     日期改動時
+ */
+(function () {
+  'use strict';
+
+  var AFFILIATES_API =
+    'https://s42.strawberrynet.com/BiDashboards/api/affiliates?filter=affiliateName';
+  var DEFAULT_AFFILIATES = ['Cosmetify'];
+
+  // ------------------------------------------------ 日期工具
+
+  function pad(n) {
+    return String(n).padStart(2, '0');
+  }
+
+  function toInputValue(d) {
+    if (!d) return '';
+    return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+  }
+
+  function toDatetimeLocalValue(d) {
+    if (!d) return '';
+    return (
+      d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) +
+      'T' + pad(d.getHours()) + ':' + pad(d.getMinutes())
+    );
+  }
+
+  function parseInput(v) {
+    if (!v) return null;
+    var p = String(v).split('-');
+    if (p.length !== 3) return null;
+    var d = new Date(parseInt(p[0], 10), parseInt(p[1], 10) - 1, parseInt(p[2], 10));
+    return isNaN(d.getTime()) ? null : d;
+  }
+
+  function parseDatetimeLocal(v) {
+    if (!v) return null;
+    var d = new Date(v);
+    return isNaN(d.getTime()) ? null : d;
+  }
+
+  function el(id) {
+    return document.getElementById(id);
+  }
+
+  function getDateRange() {
+    var fromDate = parseInput((el('pbi-date-from') || {}).value);
+    var toDate = parseDatetimeLocal((el('pbi-date-to') || {}).value);
+    return {
+      from: fromDate,
+      to: toDate,
+      valid: !!(fromDate && toDate && fromDate <= toDate),
+    };
+  }
+
+  // 預設範圍：去年 1 月 1 日 → 昨日 23:59（只在輸入框空白時填）
+  function setDateDefaults(force) {
+    var fromEl = el('pbi-date-from');
+    var toEl = el('pbi-date-to');
+    if (!fromEl || !toEl) return false;
+    if (!force && fromEl.value && toEl.value) return false;
+    var now = new Date();
+    var yesterday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1, 23, 59);
+    var from = new Date(yesterday.getFullYear() - 1, 0, 1);
+    fromEl.value = toInputValue(from);
+    toEl.value = toDatetimeLocalValue(yesterday);
+    return true;
+  }
+
+  // ------------------------------------------------ Affiliate 多選狀態
+
+  var state = {
+    all: [],
+    selected: {},
+    ready: false,
+    note: '',
+  };
+  var readyWaiters = [];
+  var suppressNotify = false;
+
+  function escapeHtml(str) {
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function getSelected() {
+    return state.all.filter(function (n) {
+      return state.selected[n];
+    });
+  }
+
+  function notifyChanged() {
+    if (suppressNotify) return;
+    if (typeof window.onAffiliateChanged === 'function') {
+      try { window.onAffiliateChanged(); } catch (e) { /* noop */ }
+    }
+  }
+
+  function updateSummary() {
+    var summary = el('pbi-affiliate-summary');
+    if (summary) {
+      if (!state.ready) {
+        summary.textContent = '載入 Affiliate 清單中…';
+      } else {
+        var sel = getSelected();
+        if (sel.length === 0) summary.textContent = '請選擇 Affiliate（至少一個）…';
+        else if (sel.length <= 2) summary.textContent = sel.join(', ');
+        else summary.textContent = '已選 ' + sel.length + ' 個：' + sel.slice(0, 2).join(', ') + '…';
+      }
+    }
+    var status = el('pbi-affiliate-status');
+    if (status) {
+      var n = getSelected().length;
+      status.textContent = state.note
+        ? state.note
+        : '共 ' + state.all.length + ' 個，已選 ' + n + ' 個';
+    }
+  }
+
+  function renderList(filter) {
+    var list = el('pbi-affiliate-list');
+    if (!list) return;
+    var kw = String(filter || '').trim().toLowerCase();
+    var html = '';
+    for (var i = 0; i < state.all.length; i++) {
+      var name = state.all[i];
+      if (kw && name.toLowerCase().indexOf(kw) === -1) continue;
+      html +=
+        '<label class="flex items-center gap-2 px-2 py-1.5 rounded hover:bg-slate-100 cursor-pointer text-sm text-slate-700">' +
+        '<input type="checkbox" class="pbi-affiliate-item accent-indigo-600 shrink-0" value="' +
+        escapeHtml(name) + '"' + (state.selected[name] ? ' checked' : '') + ' />' +
+        '<span class="truncate">' + escapeHtml(name) + '</span></label>';
+    }
+    list.innerHTML = html || '<p class="px-3 py-2 text-xs text-slate-400">冇符合嘅 Affiliate</p>';
+  }
+
+  function applyList(names, note) {
+    var seen = {};
+    var deduped = [];
+    for (var i = 0; i < (names || []).length; i++) {
+      var n = String(names[i] || '').trim();
+      if (!n || seen[n]) continue;
+      seen[n] = true;
+      deduped.push(n);
+    }
+    state.all = deduped.length ? deduped : DEFAULT_AFFILIATES.slice();
+    // 預設唔自動揀，由使用者自己揀；但如果之前已 SetSelected 過就保留
+    if (!state.pendingSelection) state.selected = {};
+    state.ready = true;
+    state.note = note || '';
+    renderList('');
+    if (state.pendingSelection) {
+      var want = state.pendingSelection;
+      state.pendingSelection = null;
+      window.PbiAffiliateSetSelected(want);
+    }
+    updateSummary();
+    flushReadyWaiters();
+  }
+
+  function flushReadyWaiters() {
+    var waiters = readyWaiters.slice();
+    readyWaiters = [];
+    waiters.forEach(function (cb) {
+      try { cb(); } catch (e) { console.warn('[pbi-affiliate-filter] waiter error', e); }
+    });
+  }
+
+  async function loadList() {
+    try {
+      var data = null;
+      if (window.PBITokenBridge && typeof window.PBITokenBridge.fetchJson === 'function') {
+        // 經 extension 代理（file:// 直接 fetch 會被 CORS 攔）
+        var res = await window.PBITokenBridge.fetchJson(AFFILIATES_API);
+        if (!res || !res.ok) throw new Error((res && (res.error || res.status)) || '請求失敗');
+        data = res.data;
+      } else {
+        var resp = await fetch(AFFILIATES_API, { headers: { Accept: 'application/json' } });
+        if (!resp.ok) throw new Error('HTTP ' + resp.status);
+        data = await resp.json();
+      }
+      if (!Array.isArray(data) || data.length === 0) throw new Error('清單格式唔啱');
+      applyList(data, '');
+    } catch (err) {
+      console.warn('[pbi-affiliate-filter] 清單載入失敗，用預設值：', err);
+      applyList(DEFAULT_AFFILIATES, '清單載入失敗，暫用預設值（Cosmetify）');
+    }
+  }
+
+  function togglePanel(show) {
+    var panel = el('pbi-affiliate-panel');
+    if (!panel) return;
+    var willShow = typeof show === 'boolean' ? show : panel.classList.contains('hidden');
+    panel.classList.toggle('hidden', !willShow);
+    var btn = el('pbi-affiliate-toggle');
+    if (btn) btn.setAttribute('aria-expanded', willShow ? 'true' : 'false');
+    if (willShow) {
+      var search = el('pbi-affiliate-search');
+      if (search) {
+        search.value = '';
+        renderList('');
+        search.focus();
+      }
+    }
+  }
+
+  function bindUi() {
+    var toggle = el('pbi-affiliate-toggle');
+    var list = el('pbi-affiliate-list');
+    if (!toggle || !list) return false;
+    if (toggle.getAttribute('data-pbi-bound') === '1') return true; // 已綁過
+    toggle.setAttribute('data-pbi-bound', '1');
+
+    toggle.addEventListener('click', function (ev) {
+      ev.stopPropagation();
+      togglePanel();
+    });
+
+    document.addEventListener('click', function (ev) {
+      var wrapper = el('pbi-affiliate-wrapper');
+      if (wrapper && !wrapper.contains(ev.target)) togglePanel(false);
+    });
+
+    var search = el('pbi-affiliate-search');
+    if (search) {
+      search.addEventListener('input', function () { renderList(search.value); });
+    }
+
+    var btnAll = el('pbi-affiliate-all');
+    if (btnAll) {
+      btnAll.addEventListener('click', function () {
+        var kw = String((search && search.value) || '').trim().toLowerCase();
+        state.all.forEach(function (n) {
+          if (!kw || n.toLowerCase().indexOf(kw) !== -1) state.selected[n] = true;
+        });
+        renderList(search ? search.value : '');
+        updateSummary();
+        notifyChanged();
+      });
+    }
+
+    var btnNone = el('pbi-affiliate-none');
+    if (btnNone) {
+      btnNone.addEventListener('click', function () {
+        state.selected = {};
+        renderList(search ? search.value : '');
+        updateSummary();
+        notifyChanged();
+      });
+    }
+
+    list.addEventListener('change', function (ev) {
+      var t = ev.target;
+      if (!t || !t.classList || !t.classList.contains('pbi-affiliate-item')) return;
+      if (t.checked) state.selected[t.value] = true;
+      else delete state.selected[t.value];
+      updateSummary();
+      notifyChanged();
+    });
+
+    // 若清單已經載入（後掛 DOM 的情況），即刻畫返個 list
+    if (state.ready) {
+      renderList((search && search.value) || '');
+    }
+    updateSummary();
+    return true;
+  }
+  // 俾後掛 DOM 的頁面（例如供需頁 filter 卡由另一支 snippet 先插入）補綁
+  window.PbiAffiliateBindUi = bindUi;
+
+  // ------------------------------------------------ 對外 API
+
+  window.PbiAffiliateGetSelected = function () { return getSelected(); };
+  window.PbiAffiliateSetSelected = function (names) {
+    var wanted = {};
+    if (Array.isArray(names)) {
+      names.forEach(function (n) {
+        if (n != null && n !== '') wanted[String(n)] = true;
+      });
+    }
+    if (!state.ready) {
+      // 清單未載入：記住，等 applyList 完成後再套用（否則 all 係空，勾唔到任何東西）
+      state.pendingSelection = names || [];
+      return;
+    }
+    state.selected = {};
+    Object.keys(wanted).forEach(function (k) { state.selected[k] = true; });
+    var search = el('pbi-affiliate-search');
+    renderList(search ? search.value : '');
+    updateSummary();
+  };
+  window.PbiAffiliateReady = function () { return state.ready; };
+  window.PbiAffiliateWhenReady = function (cb) {
+    if (typeof cb !== 'function') return;
+    if (state.ready) { cb(); return; }
+    readyWaiters.push(cb);
+  };
+  window.PbiAffiliateReload = function () { return loadList(); };
+
+  window.PbiDateGetRange = getDateRange;
+  window.PbiDateSetDefaults = setDateDefaults;
+  window.PbiDateToInputValue = toInputValue;
+  window.PbiDateToDatetimeLocalValue = toDatetimeLocalValue;
+  window.PbiDateParseInput = parseInput;
+  window.PbiDateParseDatetimeLocal = parseDatetimeLocal;
+
+  // 內部用（俾同頁其他 snippet 嘅 suppress 需求）
+  window.PbiAffiliateSuppressNotify = function (on) { suppressNotify = !!on; };
+
+  // ------------------------------------------------ boot
+
+  function boot() {
+    // 注意：呢支 snippet 會先於 pbi-auto-load.js 執行，嗰陣 filter 卡（#pbi-scope-card）
+    // 仲未插入 DOM。所以呢度只做「有就綁」；真正初始化喺 mountOneClickBar 之後
+    // 由 PbiAffiliateBindUi + PbiDateSetDefaults 補做。
+    bindUi();
+
+    var fromEl = el('pbi-date-from');
+    var toEl = el('pbi-date-to');
+    [fromEl, toEl].forEach(function (node) {
+      if (!node) return;
+      node.addEventListener('change', function () {
+        if (typeof window.onFilterDateChanged === 'function') {
+          try { window.onFilterDateChanged(); } catch (e) { /* noop */ }
+        }
+      });
+    });
+
+    loadList();
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', boot);
+  } else {
+    boot();
+  }
+})();
+</script>
+<script>
+/**
  * 僅「一鍵」從 Power BI 載入三表並分析（唔會開頁自動載入）。
  */
 (function () {
@@ -3552,6 +4132,46 @@
     } else if (stage === 'done') window.PbiPageLoading.update('完成', ev.message || '儀表板已就緒', 100);
   }
 
+  // ---- 用全域篩選（頂部 ⚡ Power BI 全域篩選列）砌銷售記錄表嘅範圍掛勾 ----
+  // 供頁第一張表「銷售記錄」同業績頁共用同一組 Affiliate + 日期範圍。
+  function buildSalesScopeHooks() {
+    var patch = window.PbiSalesPayloadPatch;
+    if (!patch) return {};
+    var fromEl = document.getElementById('pbi-date-from');
+    var toEl = document.getElementById('pbi-date-to');
+    var fromDate = null;
+    var toDate = null;
+    if (fromEl && fromEl.value) {
+      var fp = fromEl.value.split('-');
+      if (fp.length === 3) fromDate = new Date(+fp[0], +fp[1] - 1, +fp[2]);
+    }
+    if (toEl && toEl.value) {
+      var td = new Date(toEl.value);
+      if (!isNaN(td.getTime())) toDate = td;
+    }
+    var affiliates = [];
+    if (typeof window.PbiAffiliateGetSelected === 'function') {
+      try { affiliates = window.PbiAffiliateGetSelected() || []; } catch (e) { affiliates = []; }
+    }
+
+    var hooks = {};
+    var hasDates = fromDate && toDate && fromDate <= toDate;
+    if (hasDates || affiliates.length) {
+      hooks.patchSalesPayload = function (payload) {
+        var p = payload;
+        if (hasDates && typeof patch.years === 'function') p = patch.years(p, fromDate, toDate);
+        if (affiliates.length && typeof patch.affiliates === 'function') p = patch.affiliates(p, affiliates);
+        return p;
+      };
+    }
+    if (hasDates && typeof patch.filterRows === 'function') {
+      hooks.filterSalesRows = function (rows) {
+        return patch.filterRows(rows, fromDate, toDate);
+      };
+    }
+    return hooks;
+  }
+
   function runAllDatasets(options) {
     if (typeof window.autoLoadAllDatasets !== 'function') {
       return Promise.reject(new Error('autoLoadAllDatasets 未載入（請確認 bridge snippet）'));
@@ -3561,11 +4181,14 @@
     if (useOverlay && window.PbiPageLoading) {
       window.PbiPageLoading.show('從 Power BI 載入資料', '準備中…', 0);
     }
+    var scopeHooks = buildSalesScopeHooks();
     var merged = {
       includePq: opts.includePq !== false,
       autoAnalyze: opts.autoAnalyze !== false,
       foregroundToken: !!opts.foregroundToken,
       closeTokenTabOnCapture: !!opts.closeTokenTabOnCapture,
+      patchSalesPayload: scopeHooks.patchSalesPayload || null,
+      filterSalesRows: scopeHooks.filterSalesRows || null,
       onProgress: function (ev) {
         progressToOverlay(ev);
         reportProgress(ev);
@@ -3594,6 +4217,47 @@
       });
   }
 
+  // ---- 篩選卡（日期範圍 + Affiliate）：插在一鍵掣上方 ----
+  // 樣式對齊業績頁嗰組卡（p-4 rounded-xl bg-slate-50 border）。
+  // 所有 ID 由 pbi-affiliate-filter.js 接管，呢度純粹係 HTML 容器。
+  function buildFilterCard() {
+    var wrap = document.createElement('div');
+    wrap.id = 'pbi-scope-card';
+    wrap.style.cssText = 'width:100%;max-width:640px;text-align:left;';
+    wrap.innerHTML =
+      '<div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:10px;">' +
+        '<span style="display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;background:#e0e7ff;color:#3730a3;font-size:11px;font-weight:800;letter-spacing:.03em;">⚡ 篩選條件</span>' +
+        '<span style="font-size:12px;color:#64748b;">以下範圍會套用到「銷售記錄」表</span>' +
+      '</div>' +
+      '<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">' +
+        '<div style="padding:12px;border-radius:12px;background:#f8fafc;border:1px solid #e2e8f0;">' +
+          '<label for="pbi-date-from" style="display:block;font-size:11px;font-weight:800;color:#475569;margin-bottom:6px;">開始日期</label>' +
+          '<input type="date" id="pbi-date-from" style="width:100%;border-radius:8px;border:1px solid #cbd5e1;padding:8px 10px;font-size:13px;color:#0f172a;background:#fff;outline:none;box-sizing:border-box;" />' +
+        '</div>' +
+        '<div style="padding:12px;border-radius:12px;background:#f8fafc;border:1px solid #e2e8f0;">' +
+          '<label for="pbi-date-to" style="display:block;font-size:11px;font-weight:800;color:#475569;margin-bottom:6px;">結束日期</label>' +
+          '<input type="datetime-local" id="pbi-date-to" style="width:100%;border-radius:8px;border:1px solid #cbd5e1;padding:8px 10px;font-size:13px;color:#0f172a;background:#fff;outline:none;box-sizing:border-box;" />' +
+        '</div>' +
+        '<div style="grid-column:1 / -1;position:relative;padding:12px;border-radius:12px;background:#f8fafc;border:1px solid #e2e8f0;" id="pbi-affiliate-wrapper">' +
+          '<label style="display:block;font-size:11px;font-weight:800;color:#475569;margin-bottom:6px;">Affiliate（可多選）</label>' +
+          '<button type="button" id="pbi-affiliate-toggle" aria-expanded="false" style="width:100%;display:inline-flex;align-items:center;justify-content:space-between;gap:8px;border-radius:8px;border:1px solid #cbd5e1;padding:8px 10px;font-size:13px;color:#0f172a;background:#fff;cursor:pointer;box-sizing:border-box;">' +
+            '<span id="pbi-affiliate-summary" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left;">載入 Affiliate 清單中…</span>' +
+            '<svg style="width:14px;height:14px;color:#94a3b8;flex-shrink:0;" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" /></svg>' +
+          '</button>' +
+          '<div id="pbi-affiliate-panel" class="hidden" style="position:absolute;left:12px;right:12px;top:100%;margin-top:4px;border-radius:10px;border:1px solid #e2e8f0;background:#fff;box-shadow:0 12px 32px -8px rgba(15,23,42,.18);z-index:40;overflow:hidden;">' +
+            '<div style="padding:8px;border-bottom:1px solid #f1f5f9;display:flex;align-items:center;gap:6px;">' +
+              '<input type="text" id="pbi-affiliate-search" placeholder="搜尋 Affiliate…" style="flex:1;min-width:0;border-radius:6px;border:1px solid #cbd5e1;padding:6px 9px;font-size:12px;color:#0f172a;outline:none;box-sizing:border-box;" />' +
+              '<button type="button" id="pbi-affiliate-all" style="flex-shrink:0;font-size:11px;font-weight:800;color:#2563eb;background:none;border:none;padding:6px 8px;cursor:pointer;" title="選取目前篩選出嘅全部">全選</button>' +
+              '<button type="button" id="pbi-affiliate-none" style="flex-shrink:0;font-size:11px;font-weight:800;color:#64748b;background:none;border:none;padding:6px 8px;cursor:pointer;">清除</button>' +
+            '</div>' +
+            '<div id="pbi-affiliate-list" style="max-height:220px;overflow-y:auto;padding:6px;"></div>' +
+            '<p id="pbi-affiliate-status" style="margin:0;padding:6px 12px;font-size:11px;color:#94a3b8;border-top:1px solid #f1f5f9;"></p>' +
+          '</div>' +
+        '</div>' +
+      '</div>';
+    return wrap;
+  }
+
   function mountOneClickBar() {
     if (document.getElementById('pbi-master-bar')) return true;
     var subtitle = document.querySelector('p.text-gray-500.mb-10');
@@ -3601,24 +4265,61 @@
 
     var bar = document.createElement('div');
     bar.id = 'pbi-master-bar';
-    bar.style.cssText = 'margin-bottom:28px;display:flex;flex-direction:column;align-items:center;gap:10px;';
+    bar.style.cssText = 'margin-bottom:28px;display:flex;flex-direction:column;align-items:center;gap:14px;';
+
+    // 篩選卡放最上，一鍵掣喺佢下面
+    bar.appendChild(buildFilterCard());
+
+    // hover/active 狀態用一次過 style tag（inline style 做唔到 pseudo-class）
+    if (!document.getElementById('pbi-master-bar-style')) {
+      var st = document.createElement('style');
+      st.id = 'pbi-master-bar-style';
+      st.textContent = '#pbi-auto-load-all-btn{transition:background .15s ease,box-shadow .15s ease,transform .05s ease}'
+        + '#pbi-auto-load-all-btn:hover{background:linear-gradient(90deg,#4338ca,#1d4ed8);box-shadow:0 12px 20px -5px rgba(79,70,229,.45)}'
+        + '#pbi-auto-load-all-btn:active{transform:scale(.99)}'
+        + '#pbi-auto-load-all-btn:disabled{opacity:.75;cursor:wait}';
+      document.head.appendChild(st);
+    }
 
     var mainBtn = document.createElement('button');
     mainBtn.type = 'button';
     mainBtn.id = 'pbi-auto-load-all-btn';
     mainBtn.textContent = '⚡ 一鍵從 Power BI 載入三表並分析';
     mainBtn.style.cssText = [
-      'padding:16px 36px', 'background:linear-gradient(135deg,#4f46e5,#2563eb)', 'color:#fff',
-      'border:none', 'border-radius:14px', 'font-weight:800', 'font-size:16px', 'cursor:pointer',
-      'box-shadow:0 4px 14px rgba(37,99,235,.35)', 'width:100%', 'max-width:520px',
+      'padding:16px 36px', 'background:linear-gradient(90deg,#4f46e5,#2563eb)', 'color:#fff',
+      'border:none', 'border-radius:12px', 'font-weight:800', 'font-size:16px', 'cursor:pointer',
+      'box-shadow:0 10px 15px -3px rgba(79,70,229,.4)', 'width:100%', 'max-width:520px',
     ].join(';');
 
     var hint = document.createElement('p');
     hint.style.cssText = 'font-size:12px;color:#94a3b8;margin:0;text-align:center;max-width:520px;line-height:1.5;';
-    hint.textContent = '手動上傳或拖曳檔案仍可用。按此鍵會向 Power BI 取銷售、庫存、PQ 並自動開始分析。';
+    hint.textContent = '手動上傳或拖曳檔案仍可用。上面嘅日期範圍同 Affiliate 會套用到「銷售記錄」表；庫存同 PQ 會全量載入。';
 
     mainBtn.addEventListener('click', function () {
       if (mainBtn.disabled) return;
+
+      // 先驗證篩選（日期 + Affiliate），避免無意義地開 Power BI 分頁
+      var range = typeof window.PbiDateGetRange === 'function' ? window.PbiDateGetRange() : null;
+      if (range && (!range.from || !range.to)) {
+        alert('請先選擇開始日期與結束日期');
+        return;
+      }
+      if (range && range.from && range.to && range.from > range.to) {
+        alert('開始日期不能晚於結束日期');
+        return;
+      }
+      var affs = typeof window.PbiAffiliateGetSelected === 'function'
+        ? window.PbiAffiliateGetSelected() : [];
+      if (affs.length === 0) {
+        alert('請至少選擇一個 Affiliate');
+        var panel = document.getElementById('pbi-affiliate-panel');
+        if (panel && panel.classList.contains('hidden')) {
+          var tog = document.getElementById('pbi-affiliate-toggle');
+          if (tog) tog.click();
+        }
+        return;
+      }
+
       var orig = mainBtn.textContent;
       mainBtn.disabled = true;
       mainBtn.textContent = '⏳ 載入中…';
@@ -3643,10 +4344,82 @@
     bar.appendChild(mainBtn);
     bar.appendChild(hint);
     subtitle.parentNode.insertBefore(bar, subtitle.nextSibling);
+
+    // 篩選卡係啱啱才插入 DOM，boot 時啲 input 仲未存在 → 喺度補做初始化：
+    // 先還原上次存落嘅篩選，再補預設日期（預設只填空白格）
+    restoreFilterState();
+    if (typeof window.PbiDateSetDefaults === 'function') window.PbiDateSetDefaults(false);
+
+    // Affiliate UI 喺 filter snippet 綁定時可能仲未見到此卡，補綁一次
+    if (typeof window.PbiAffiliateBindUi === 'function') window.PbiAffiliateBindUi();
+
     return true;
   }
 
+  // ------------------------------------------------ 篩選持久化
+  // 只存「用戶揀咗嘅篩選」（日期 + Affiliate），唔存資料本身；
+  // 資料持久化由供頁自己嗰套 EDD_SUPPLY_DASHBOARD_STATE_V1 負責。
+  var FILTER_KEY = 'EDD_SUPPLY_FILTER_V1';
+
+  function saveFilterState() {
+    try {
+      var range = typeof window.PbiDateGetRange === 'function' ? window.PbiDateGetRange() : null;
+      var fromEl = document.getElementById('pbi-date-from');
+      var toEl = document.getElementById('pbi-date-to');
+      var payload = {
+        dateFrom: (fromEl && fromEl.value) || '',
+        dateTo: (toEl && toEl.value) || '',
+        affiliates: typeof window.PbiAffiliateGetSelected === 'function'
+          ? window.PbiAffiliateGetSelected() : [],
+        savedAt: new Date().toISOString(),
+      };
+      localStorage.setItem(FILTER_KEY, JSON.stringify(payload));
+    } catch (e) { /* quota / private mode：忽略 */ }
+  }
+
+  function restoreFilterState() {
+    var raw;
+    try { raw = localStorage.getItem(FILTER_KEY); } catch (e) { return; }
+    if (!raw) return;
+    var p;
+    try { p = JSON.parse(raw); } catch (e) { return; }
+    if (!p || typeof p !== 'object') return;
+
+    var fromEl = document.getElementById('pbi-date-from');
+    var toEl = document.getElementById('pbi-date-to');
+    if (fromEl && p.dateFrom) fromEl.value = p.dateFrom;
+    if (toEl && p.dateTo) toEl.value = p.dateTo;
+
+    if (Array.isArray(p.affiliates) && p.affiliates.length) {
+      // 清單可能未載入完，等 ready 才套用（否則 all 係空，勾唔到）
+      var applySel = function () {
+        if (typeof window.PbiAffiliateSuppressNotify === 'function') {
+          window.PbiAffiliateSuppressNotify(true);
+        }
+        if (typeof window.PbiAffiliateSetSelected === 'function') {
+          window.PbiAffiliateSetSelected(p.affiliates);
+        }
+        if (typeof window.PbiAffiliateSuppressNotify === 'function') {
+          window.PbiAffiliateSuppressNotify(false);
+        }
+      };
+      if (typeof window.PbiAffiliateWhenReady === 'function') {
+        window.PbiAffiliateWhenReady(applySel);
+      } else {
+        applySel();
+      }
+    }
+  }
+
   function boot() {
+    // 先還原使用者上次揀嘅篩選，再入預設值（預設只會填空白格，唔會蓋過還原值）
+    restoreFilterState();
+    if (typeof window.PbiDateSetDefaults === 'function') window.PbiDateSetDefaults(false);
+
+    // 任何篩選變動即存（Affiliate 由 filter snippet 經 onAffiliateChanged 通知）
+    window.onAffiliateChanged = saveFilterState;
+    window.onFilterDateChanged = saveFilterState;
+
     var tries = 0;
     var timer = setInterval(function () {
       tries++;
@@ -3655,6 +4428,19 @@
         if (tries <= 80) log('一鍵載入按鈕已掛上');
       }
     }, 250);
+
+    // Vue 會喺 isDataLoaded 切換時成棵空狀態 DOM 拔掉重render，
+    // 注入嘅按鈕會連舊樹一齊消失 → 用 MutationObserver 長期補掛
+    var appRoot = document.getElementById('app') || document.body;
+    var scheduled = false;
+    new MutationObserver(function () {
+      if (scheduled) return;
+      scheduled = true;
+      setTimeout(function () {
+        scheduled = false;
+        if (!document.getElementById('pbi-auto-load-all-btn')) mountOneClickBar();
+      }, 100);
+    }).observe(appRoot, { childList: true, subtree: true });
   }
 
   window.pbiRunAllDatasets = runAllDatasets;
@@ -3677,6 +4463,10 @@
 })();
 </script>
 <!-- PBI_TOKEN_BRIDGE_END -->
+<nav class="bi-switcher" aria-label="切換儀表板">
+  <a href="sales_performance_dashboard.html" title="EDD 各平台業績儀表板">業績</a>
+  <a href="supply_demand_dashboard.html" class="is-active" aria-current="page" title="產品供需分析儀表板">供需</a>
+</nav>
 <!-- 版本標記：由 scripts/sync-version.mjs 自動更新，請勿手改 -->
 <div id="bi-version-footer" style="text-align:center;font-size:11px;color:#94a3b8;padding:6px 0 10px">
   頁面 <!-- EXT_VERSION_START -->1.1.0<!-- EXT_VERSION_END -->

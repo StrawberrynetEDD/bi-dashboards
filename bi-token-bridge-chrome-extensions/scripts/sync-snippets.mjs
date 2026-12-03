@@ -35,7 +35,9 @@ const TARGETS = [
     snippets: [
       'pbi-bridge-snippet.js',
       'pbi-loading.js',
-      'pbi-auto-load.js',
+      'pbi-sales-scope.js',        // 銷售表 payload patch（年份／Affiliate／逐行過濾）
+      'pbi-affiliate-filter.js',   // 日期 + Affiliate 篩選卡 UI
+      'pbi-auto-load.js',          // 一鍵載入三表（篩選卡掛喺佢上面）
     ],
   },
 ];

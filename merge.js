@@ -48,9 +48,44 @@ const mergedHead = `<head>
   </script>
 
   <style>
+    /* =====================================================
+       EDD BI 設計系統（Design Tokens + 共用元件）
+       兩個儀表板共用同一套顏色、圓角、陰影、按鈕與表單語言
+       ===================================================== */
+    :root {
+      --edd-brand: #2563eb;
+      --edd-brand-2: #4f46e5;
+      --edd-brand-dark: #1d4ed8;
+      --edd-ink: #0f172a;
+      --edd-sub: #475569;
+      --edd-mute: #94a3b8;
+      --edd-line: #e2e8f0;
+      --edd-line-2: #cbd5e1;
+      --edd-bg: #f8fafc;
+      --edd-card: #ffffff;
+      --edd-ok: #059669;
+      --edd-danger: #dc2626;
+      --edd-radius: 12px;
+      --edd-radius-sm: 10px;
+      --edd-ring: 0 0 0 3px rgba(37, 99, 235, .14);
+      --edd-shadow-sm: 0 1px 2px rgba(15, 23, 42, .05);
+      --edd-shadow-md: 0 4px 12px -2px rgba(15, 23, 42, .08);
+      --edd-shadow-lg: 0 12px 32px -8px rgba(15, 23, 42, .18);
+
+      /* 版面節奏：全站唯一一組寬度／高度常數，header、篩選列、主內容全部跟佢，
+         咁三層嘅左邊界同欄寬先會完全對齊 */
+      --edd-container-max: 80rem;  /* = Tailwind max-w-7xl，同兩頁原有主內容一致 */
+      --edd-gutter: 20px;
+      --edd-header-h: 102px;       /* 56 品牌列 + 44 導航列 + 2 border */
+      --edd-filter-h: 75px;
+    }
+    @media (min-width: 1024px) {
+      :root { --edd-gutter: 32px; }
+    }
+
     body {
-      background-color: #f8fafc;
-      color: #0f172a;
+      background-color: var(--edd-bg);
+      color: var(--edd-ink);
       font-feature-settings: "tnum" on, "lnum" on;
     }
     ::-webkit-scrollbar {
@@ -68,14 +103,142 @@ const mergedHead = `<head>
       background: #94a3b8;
     }
     .drop-active {
-      border-color: #2563eb !important;
+      border-color: var(--edd-brand) !important;
       background-color: #eff6ff !important;
     }
 
+    /* ===== 統一按鈕系統（header / 篩選列 / 兩頁共用） ===== */
+    .edd-btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      height: 36px; padding: 0 14px; border-radius: var(--edd-radius-sm);
+      font-size: 13px; font-weight: 600; line-height: 1;
+      border: 1px solid transparent; cursor: pointer; white-space: nowrap; user-select: none;
+      transition: background .15s ease, border-color .15s ease, color .15s ease, box-shadow .15s ease, transform .05s ease;
+    }
+    .edd-btn:active { transform: scale(.98); }
+    .edd-btn:focus-visible { outline: none; box-shadow: var(--edd-ring); }
+    .edd-btn.hidden { display: none; } /* 保證 JS toggle hidden 一定有效，唔受 style 次序影響 */
+    .edd-btn svg { width: 16px; height: 16px; flex-shrink: 0; }
+    .edd-btn-ghost { background: var(--edd-card); border-color: var(--edd-line-2); color: #334155; box-shadow: var(--edd-shadow-sm); }
+    .edd-btn-ghost:hover { background: var(--edd-bg); border-color: var(--edd-mute); }
+    .edd-btn-primary { background: var(--edd-brand); color: #fff; box-shadow: 0 2px 6px -1px rgba(37, 99, 235, .4); }
+    .edd-btn-primary:hover { background: var(--edd-brand-dark); }
+    .edd-btn-success { background: var(--edd-ok); color: #fff; box-shadow: 0 2px 6px -1px rgba(5, 150, 105, .35); }
+    .edd-btn-success:hover { background: #047857; }
+
+    /* ===== Header（頂部導覽列） ===== */
+    .app-header {
+      background: rgba(255, 255, 255, .94);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--edd-line);
+    }
+    .edd-logo-badge {
+      background: linear-gradient(135deg, var(--edd-brand) 0%, var(--edd-brand-2) 100%);
+      box-shadow: 0 4px 10px -2px rgba(37, 99, 235, .45);
+    }
+    /* 版面容器：Header / 篩選列 / 兩頁主內容共用同一條左邊界，先會有「對齊」嘅感覺 */
+    .edd-container {
+      width: 100%; max-width: var(--edd-container-max);
+      margin-left: auto; margin-right: auto;
+      padding-left: var(--edd-gutter); padding-right: var(--edd-gutter);
+    }
+
+    /* ===== 主導航：underline tab（唔用 pill —— pill 似 filter chip，underlined 似導航） ===== */
+    .edd-tab {
+      display: inline-flex; align-items: center; gap: 7px;
+      padding: 0 18px; font-size: 13.5px; font-weight: 700; line-height: 1;
+      color: #64748b; background: transparent;
+      border: none; border-bottom: 2px solid transparent;
+      cursor: pointer; white-space: nowrap; user-select: none;
+      transition: color .15s ease, border-color .15s ease, background .15s ease;
+    }
+    .edd-tab:hover { color: var(--edd-ink); background: rgba(248, 250, 252, .85); }
+    .edd-tab:focus-visible { outline: none; box-shadow: var(--edd-ring); }
+    /* active 狀態由控制器加 .is-active */
+    .edd-tab.is-active { color: var(--edd-brand-dark); border-bottom-color: var(--edd-brand); }
+    .edd-tab.is-active:hover { background: rgba(239, 246, 255, .7); }
+
+    /* ===== 統一下拉面板（浮層） ===== */
+    .edd-panel {
+      border-radius: var(--edd-radius); border: 1px solid var(--edd-line);
+      background: var(--edd-card); box-shadow: var(--edd-shadow-lg);
+      overflow: hidden;
+    }
+    /* 下拉選單項目：統一高度、hover、圖示對齊 */
+    .edd-menu-item {
+      display: flex; align-items: center; gap: 9px; width: 100%;
+      padding: 9px 14px; font-size: 13px; font-weight: 500; text-align: left;
+      color: #334155; background: transparent; border: none; cursor: pointer;
+      white-space: nowrap; transition: background .13s ease, color .13s ease;
+    }
+    .edd-menu-item:hover { background: #f1f5f9; color: var(--edd-ink); }
+    .edd-menu-item.is-accent { color: var(--edd-brand-dark); }
+    .edd-menu-item.is-accent:hover { background: #eff6ff; }
+    .edd-menu-item.is-danger { color: var(--edd-danger); }
+    .edd-menu-item.is-danger:hover { background: #fef2f2; }
+    .edd-menu-item:disabled { opacity: .45; cursor: not-allowed; }
+    .edd-menu-item.hidden { display: none; }
+    .edd-menu-sep { height: 1px; background: var(--edd-line); margin: 5px 0; }
+
     /* ===== 供需分析儀表板專用樣式（作用域限定於 #view-supply） ===== */
-    #view-supply { background: #f3f4f6; }
-    #view-supply .drop-zone { border: 2px dashed #9ca3af; transition: all 0.3s; cursor: pointer; }
-    #view-supply .drop-zone:hover, #view-supply .drop-zone.dragover { border-color: #3b82f6; background-color: #eff6ff; }
+    #view-supply { background: var(--edd-bg); }
+    /* 主內容區底色跟全站 */
+    #view-supply #app > div.flex-1 { background: var(--edd-bg); }
+    #view-supply .drop-zone { border: 2px dashed var(--edd-line-2); border-radius: 16px; background: var(--edd-card); transition: border-color .2s ease, background .2s ease; cursor: pointer; }
+    #view-supply .drop-zone:hover, #view-supply .drop-zone.dragover { border-color: var(--edd-brand); background-color: #eff6ff; }
+    /* 表格統一：表頭底色/字色、行邊框（跟業績頁表格語言） */
+    #view-supply table thead th { background: #f8fafc; color: #64748b; font-weight: 700; border-bottom: 1px solid var(--edd-line); }
+    #view-supply table tbody td { border-color: #f1f5f9; }
+    #view-supply table tbody tr:hover > td { background-color: rgba(248, 250, 252, .6); }
+
+    /* --- 供頁 sidebar：深色 → 全站 light 主題（用結構選擇器覆寫 Tailwind class） --- */
+    #view-supply #app > div.w-64 {
+      background: var(--edd-card); color: var(--edd-ink);
+      border-right: 1px solid var(--edd-line); box-shadow: none;
+    }
+    #view-supply #app > div.w-64 .border-gray-700 { border-color: var(--edd-line); }
+    #view-supply #app > div.w-64 > div:last-child { background: var(--edd-bg); border-color: var(--edd-line); }
+    /* sidebar 標題 + 圖示 */
+    #view-supply #app > div.w-64 .text-blue-400 { color: var(--edd-brand); }
+    /* sidebar 分頁項目（inactive / active 都係 div.cursor-pointer） */
+    #view-supply #app > div.w-64 div.block.cursor-pointer { border-left: 4px solid transparent; }
+    #view-supply #app > div.w-64 div.block.cursor-pointer.text-gray-300 { color: var(--edd-sub); }
+    #view-supply #app > div.w-64 div.block.cursor-pointer.hover\:bg-gray-700:hover { background: #f1f5f9; }
+    #view-supply #app > div.w-64 div.block.cursor-pointer.hover\:text-white:hover { color: var(--edd-ink); }
+    #view-supply #app > div.w-64 div.block.cursor-pointer.bg-blue-600 {
+      background: #eff6ff; color: var(--edd-brand-dark); border-left-color: var(--edd-brand); font-weight: 700;
+    }
+    /* sidebar 標籤文字 */
+    #view-supply #app > div.w-64 label.text-gray-300,
+    #view-supply #app > div.w-64 .text-gray-300 { color: var(--edd-sub); }
+    #view-supply #app > div.w-64 .text-gray-400 { color: #64748b; }
+    /* sidebar 表單控制（白底輸入框，跟全域篩選列同一語言） */
+    #view-supply #app > div.w-64 .filter-input {
+      background: var(--edd-card) !important; border: 1px solid var(--edd-line-2) !important;
+      color: var(--edd-ink) !important; border-radius: 8px; min-height: 34px;
+      transition: border-color .15s ease, box-shadow .15s ease;
+    }
+    #view-supply #app > div.w-64 .filter-input::placeholder { color: var(--edd-mute); }
+    #view-supply #app > div.w-64 .filter-input:focus { border-color: var(--edd-brand) !important; box-shadow: var(--edd-ring); }
+    /* sidebar 按鈕統一 */
+    #view-supply #app > div.w-64 button { border-radius: var(--edd-radius-sm); min-height: 38px; box-shadow: var(--edd-shadow-sm); }
+    #view-supply #app > div.w-64 button.bg-blue-600\/90 { background: var(--edd-brand); border-color: var(--edd-brand); }
+    #view-supply #app > div.w-64 button.bg-blue-600\/90:hover { background: var(--edd-brand-dark); }
+    #view-supply #app > div.w-64 button.bg-gray-700 { background: var(--edd-card); color: var(--edd-sub); border-color: var(--edd-line-2); }
+    #view-supply #app > div.w-64 button.bg-gray-700:hover { background: var(--edd-bg); color: var(--edd-ink); }
+    #view-supply #app > div.w-64 button.bg-red-600 { background: var(--edd-danger); box-shadow: 0 2px 6px -1px rgba(220, 38, 38, .35); }
+    #view-supply #app > div.w-64 button.bg-red-600:hover { background: #b91c1c; }
+    #view-supply #app > div.w-64 button.bg-green-600 { background: var(--edd-ok); box-shadow: 0 2px 6px -1px rgba(5, 150, 105, .35); animation: none; }
+    #view-supply #app > div.w-64 button.bg-green-600:hover { background: #047857; }
+    /* sidebar 已載入來源盒 */
+    #view-supply #app > div.w-64 div.bg-gray-800 {
+      background: #f1f5f9; border: 1px solid var(--edd-line) !important; color: #64748b; border-radius: var(--edd-radius-sm);
+    }
+    #view-supply #app > div.w-64 div.bg-gray-800 .text-gray-300 { color: #334155; }
+    #view-supply #app > div.w-64 div.bg-gray-800 .text-blue-300 { color: var(--edd-brand); }
+    #view-supply #app > div.w-64 div.bg-gray-800 .text-green-300 { color: var(--edd-ok); }
+    #view-supply #app > div.w-64 div.bg-gray-800 .text-amber-300 { color: #d97706; }
     #view-supply .wrap-text { white-space: normal; word-break: break-word; }
     #view-supply .col-id { width: 100px; min-width: 80px; }
     #view-supply .col-brand { width: 150px; min-width: 120px; }
@@ -93,37 +256,82 @@ const mergedHead = `<head>
     #view-supply .filter-dropdown { position: absolute; top: 100%; left: 0; background: white; border: 1px solid #e5e7eb; border-radius: 0.375rem; box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1); padding: 0.5rem; z-index: 50; min-width: 180px; cursor: auto; user-select: auto;}
     #view-supply .filter-input { user-select: auto !important; cursor: text !important; }
 
+    /* ===== 全域篩選工具列：一條白 bar，內部分組 + 細分隔線 ===== */
+    .edd-toolbar {
+      display: flex; align-items: center; gap: 0;
+      min-height: 46px; padding: 0 10px;
+      background: #fff; border: 1px solid var(--edd-line);
+      border-radius: var(--edd-radius); box-shadow: var(--edd-shadow-sm);
+      overflow-x: auto; scrollbar-width: none;
+    }
+    .edd-toolbar::-webkit-scrollbar { display: none; }
+    .edd-toolbar-group {
+      display: flex; align-items: center; gap: 8px;
+      padding: 6px 12px;
+    }
+    .edd-toolbar-div { width: 1px; height: 22px; background: var(--edd-line); flex-shrink: 0; }
+    .edd-toolbar-badge {
+      display: inline-grid; place-items: center; width: 22px; height: 22px; flex-shrink: 0;
+      border-radius: 7px; font-size: 11px;
+      background: linear-gradient(135deg, var(--edd-brand) 0%, var(--edd-brand-2) 100%);
+      color: #fff; box-shadow: 0 2px 6px -1px rgba(37, 99, 235, .4);
+    }
+    .edd-toolbar-title {
+      font-size: 12px; font-weight: 800; letter-spacing: .01em;
+      color: #334155; white-space: nowrap;
+    }
+    .edd-toolbar-label {
+      font-size: 11px; font-weight: 700; letter-spacing: .04em;
+      color: var(--edd-mute); text-transform: uppercase; white-space: nowrap;
+    }
+    /* pill 狀態徽章（統一，唔再逐處寫 Tailwind） */
+    .edd-pill {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 4px 10px; border-radius: 999px;
+      font-size: 11px; font-weight: 700; white-space: nowrap;
+      background: #f1f5f9; color: #64748b; border: 1px solid var(--edd-line);
+    }
+    .edd-pill.is-sales { background: #eff6ff; color: #1d4ed8; border-color: #bfdbfe; }
+    .edd-pill.is-supply { background: #eef2ff; color: #4338ca; border-color: #c7d2fe; }
+    .edd-pill.is-both { background: #ecfdf5; color: #047857; border-color: #a7f3d0; }
+
     /* ===== 全域篩選列（兩頁共用嘅銷售資料範圍：Affiliate + 日期） ===== */
     #global-filter-bar {
       background: linear-gradient(180deg, rgba(255,255,255,.94) 0%, rgba(248,250,252,.94) 100%);
       backdrop-filter: blur(10px);
       -webkit-backdrop-filter: blur(10px);
-      border-bottom: 1px solid #e2e8f0;
+      border-bottom: 1px solid var(--edd-line);
       box-shadow: 0 4px 12px -2px rgba(15,23,42,.06);
     }
-    #global-filter-bar .gf-label {
-      font-size: 10px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase;
-      color: #94a3b8; margin-bottom: 3px;
-    }
     #global-filter-bar .gf-input {
-      height: 36px; border-radius: 10px; border: 1px solid #cbd5e1; background: #fff;
-      padding: 0 11px; font-size: 12.5px; color: #0f172a; outline: none;
+      height: 34px; border-radius: 8px; border: 1px solid var(--edd-line-2); background: var(--edd-card);
+      padding: 0 10px; font-size: 12.5px; color: var(--edd-ink); outline: none;
       transition: border-color .15s ease, box-shadow .15s ease;
     }
-    #global-filter-bar .gf-input:hover { border-color: #94a3b8; }
-    #global-filter-bar .gf-input:focus { border-color: #2563eb; box-shadow: 0 0 0 3px rgba(37,99,235,.14); }
+    #global-filter-bar .gf-input:hover { border-color: var(--edd-mute); }
+    #global-filter-bar .gf-input:focus { border-color: var(--edd-brand); box-shadow: var(--edd-ring); }
+    /* Affiliate 下拉面板（同 .edd-panel 同一語言） */
+    #pbi-affiliate-panel { border-radius: var(--edd-radius); border: 1px solid var(--edd-line); box-shadow: var(--edd-shadow-lg); overflow: hidden; }
+    #pbi-affiliate-panel label {
+      display: flex; align-items: center; gap: 8px; padding: 6px 8px;
+      border-radius: 8px; font-size: 12px; color: #334155; cursor: pointer;
+    }
     #pbi-affiliate-panel label:hover { background: #f1f5f9; }
+    #pbi-affiliate-panel input[type="checkbox"] { accent-color: var(--edd-brand); width: 14px; height: 14px; flex-shrink: 0; }
+    #pbi-affiliate-search { border-radius: 8px; }
 
-    /* 篩選列係 fixed（top-16 ≈ 64px，列本身約 75px 高 → bottom ≈ 139px），
-       所以兩頁內容都要額外向下推避開佢 */
-    #view-sales > main { padding-top: 9.5rem !important; } /* 152px：header 64 + 篩選列 75 + 緩衝 */
+    /* 篩選列係 fixed，緊貼 header 底部。實際偏移唔寫死，
+       由控制器 syncTopChrome() 量度真實高度後寫入 --edd-chrome-h，
+       咁字體、縮放、甚至將來改 header 高度都唔會錯位。 */
+    #global-filter-bar { top: var(--edd-header-h); }
+    #view-sales > main { padding-top: calc(var(--edd-chrome-h, 180px) + 14px) !important; }
 
     /* ===== 供頁全視窗布局 =====
        供頁係一個 h-screen overflow-hidden 嘅 app（sidebar 撐滿 + 主區內部捲動）。
        要啱啱好填滿 header + 篩選列以下嘅空間，高度鏈先唔會斷。 */
     #view-supply {
-      margin-top: 8.75rem;                 /* 避開 header 64px + 篩選列 75px ≈ 139px */
-      height: calc(100vh - 8.75rem);       /* 填滿淨低嘅視窗高度 */
+      margin-top: var(--edd-chrome-h, 180px);
+      height: calc(100vh - var(--edd-chrome-h, 180px));
       overflow: hidden;                    /* 捲動交俾供頁主區內部處理 */
       flex: none;                          /* 唔好俾 body 嘅 flex layout 改變佢高度 */
     }
@@ -370,20 +578,107 @@ salesAppJs = salesAppJs.replace(
 /* ============ 6. Patch sales HTML (header + body) ============ */
 // header: title
 assert(salesHeader.includes('EDD 各平台業績儀表板'), 'sales header title not found');
-let patchedHeader = salesHeader.replace('EDD 各平台業績儀表板', 'EDD 商業智能儀表板');
-// status default text
-patchedHeader = patchedHeader.replace('尚未匯入資料（本地端運算，資料不離機）', '業績：尚未匯入資料（本地端運算，資料不離機）');
+/* ============================================================================
+   Header（頂部導覽列）— 重建版面，唔再係「左 logo + 右塞爆六個掣」。
 
-// insert view nav before file-input
-const fileInputTag = '<input type="file" id="file-input" accept=".xlsx,.xls,.csv" class="hidden" />';
-assert(patchedHeader.includes(fileInputTag), 'file-input tag not found in header');
-const viewNav = `<!-- 目錄：切換業績 / 供需分析（資料唔會清除） -->
-        <div class="inline-flex items-center rounded-xl border border-slate-200 bg-slate-100/80 p-1 text-[13px] font-bold shadow-inner" role="tablist" aria-label="儀表板目錄">
-          <button type="button" id="nav-view-sales" class="nav-view-btn px-4 py-1.5 rounded-[9px] transition-all duration-200 cursor-pointer whitespace-nowrap inline-flex items-center gap-1.5">📈 業績</button>
-          <button type="button" id="nav-view-supply" class="nav-view-btn px-4 py-1.5 rounded-[9px] transition-all duration-200 cursor-pointer whitespace-nowrap inline-flex items-center gap-1.5">📦 供需分析</button>
+   新結構（兩列，專業 BI 系統常見）：
+   列 1｜品牌 + 資料狀態（左）      ｜ 主要操作：匯入 + 更多操作選單（右）
+   列 2｜主導航 underline tab（左）  ｜ 版本/環境資訊（右）
+
+   咁樣做嘅原因：
+   - 「業績 / 供需分析」係**導航**，唔應該同「匯入 / 匯出」等**動作**混成同一排
+   - 6 個平排按鈕 → 2 個（1 主要 + 1 選單），視覺噪音大跌
+   - 資料狀態（來源檔名 / 儲存時間）擺品牌下面，一眼睇到資料係咩
+
+   保留全部原有 ID（業績 JS 靠 ID 綁事件與 toggle .hidden）：
+   header-file-status / header-saved-time / file-input / btn-user-guide /
+   btn-upload-trigger / btn-export-share / more-actions-wrapper /
+   btn-more-actions / more-actions-menu / btn-email-draft / btn-reset。
+   <header> 本身必須保留（業績 JS 用 querySelector('header') 度量高度做捲動偏移）。
+   ============================================================================ */
+const patchedHeader = `<header class="app-header fixed top-0 left-0 right-0 z-40">
+    <!-- ============ 列 1：品牌 + 主要操作 ============ -->
+    <div class="edd-container h-14 flex items-center justify-between gap-4">
+      <!-- 品牌 -->
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="edd-logo-badge w-8 h-8 rounded-lg text-white flex items-center justify-center shrink-0">
+          <svg class="w-[18px] h-[18px]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 013 19.875v-6.75zM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V8.625zM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V4.125z" />
+          </svg>
         </div>
-        `;
-patchedHeader = patchedHeader.replace(fileInputTag, viewNav + fileInputTag);
+        <div class="min-w-0 flex items-baseline gap-2.5">
+          <h1 class="text-[15px] font-extrabold text-slate-900 tracking-tight whitespace-nowrap leading-none">EDD 商業智能儀表板</h1>
+          <span class="hidden lg:block w-px h-3.5 bg-slate-200 shrink-0" aria-hidden="true"></span>
+          <!-- 資料狀態：由業績 JS 動態更新（updateHeaderStatusText） -->
+          <p id="header-file-status" class="hidden lg:block text-[11.5px] text-slate-500 truncate leading-none max-w-[340px]">尚未匯入資料（本地端運算，資料不離機）</p>
+          <p id="header-saved-time" class="hidden text-[11px] text-slate-400 whitespace-nowrap leading-none"></p>
+        </div>
+      </div>
+
+      <!-- 主要操作：只留 1 個主要掣 + 1 個選單，其餘收埋 -->
+      <div class="flex items-center gap-2 shrink-0">
+        <input type="file" id="file-input" accept=".xlsx,.xls,.csv" class="hidden" />
+
+        <button id="btn-upload-trigger" type="button" class="edd-btn edd-btn-primary">
+          <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5" />
+          </svg>
+          <span>匯入 Excel / CSV</span>
+        </button>
+
+        <!-- 選單：匯出分享 / 電郵草稿 / 使用指南 / 重設空白 全部收喺呢度 -->
+        <!-- 注意：#more-actions-wrapper 原本係 hidden，由業績 JS 載入數據後才顯示；
+             但使用指南同匯入一樣要隨時可用，所以 wrapper 常駐顯示，
+             內部「匯出分享」「電郵草稿」「重設空白」各自用 .hidden 由 JS 控制。 -->
+        <div class="relative" id="more-actions-wrapper">
+          <button id="btn-more-actions" type="button" class="edd-btn edd-btn-ghost" aria-haspopup="true" aria-expanded="false" title="更多資料與分享操作">
+            <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6.75 12a.75.75 0 11-1.5 0 .75.75 0 011.5 0zM12.75 12a.75.75 0 11-1.5 0 .75.75 0 011.5 0zM18.75 12a.75.75 0 11-1.5 0 .75.75 0 011.5 0z" />
+            </svg>
+            <span>更多</span>
+            <svg class="!w-3.5 !h-3.5 text-slate-400 -ml-0.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" />
+            </svg>
+          </button>
+          <div id="more-actions-menu" class="hidden edd-panel absolute right-0 mt-2 w-56 z-50 py-1.5">
+            <button id="btn-export-share" type="button" class="edd-menu-item is-accent hidden" title="打包目前資料與設定為獨立 HTML 檔案，對方雙擊即可直接查看">
+              <span class="w-4 text-center shrink-0">📥</span><span>匯出分享網頁</span>
+            </button>
+            <button id="btn-email-draft" type="button" class="edd-menu-item hidden" title="依目前儀表板數據自動產生電郵草稿與彩色表格，一鍵複製貼上">
+              <span class="w-4 text-center shrink-0">✉️</span><span>電郵草稿</span>
+            </button>
+            <div class="edd-menu-sep" id="more-actions-sep-1"></div>
+            <button id="btn-user-guide" type="button" class="edd-menu-item" title="查看完整系統使用指南與操作說明">
+              <span class="w-4 text-center shrink-0">📖</span><span>使用指南</span>
+            </button>
+            <div class="edd-menu-sep"></div>
+            <button id="btn-reset" type="button" class="edd-menu-item is-danger hidden" title="清除目前資料並回到空白版型">
+              <span class="w-4 text-center shrink-0">🔄</span><span>重設空白</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============ 列 2：主導航（underline tab） + 版本資訊 ============ -->
+    <div class="border-t border-slate-100 bg-white/60">
+      <div class="edd-container h-11 flex items-center justify-between gap-4">
+        <nav class="flex items-stretch h-full -mb-px" role="tablist" aria-label="儀表板導航">
+          <button type="button" id="nav-view-sales" class="edd-tab is-active" role="tab" aria-selected="true">
+            <span aria-hidden="true">📈</span><span>業績</span>
+          </button>
+          <button type="button" id="nav-view-supply" class="edd-tab" role="tab" aria-selected="false">
+            <span aria-hidden="true">📦</span><span>供需分析</span>
+          </button>
+        </nav>
+        <div class="flex items-center gap-2 text-[11px] text-slate-400 whitespace-nowrap">
+          <span class="hidden sm:inline">頁面 <span class="font-mono text-slate-500" id="header-page-version">1.1.0</span></span>
+          <span class="hidden sm:inline w-px h-3 bg-slate-200" aria-hidden="true"></span>
+          <span>擴充功能 <span class="font-mono text-slate-500" id="ext-version">—</span></span>
+        </div>
+      </div>
+    </div>
+  </header>`;
 
 // sales body: 剝走空狀態卡入面嗰套日期 + Affiliate 控制（佢哋同上方面全域篩選列用同一批 ID，
 // 唔剝會 duplicate ID）。剝走之後 snippet 會自動接管全域篩選列嘅 UI，卡上只留載入掣。
@@ -396,6 +691,41 @@ assert(salesBody.includes('揀好 <strong>Affiliate（可多選）</strong>同�
 salesBody = salesBody.replace(
   '揀好 <strong>Affiliate（可多選）</strong>同日期範圍後按下按鈕，即會從 Power BI 匯出。',
   '請於上方<strong>「⚡ Power BI 全域篩選」</strong>列揀好 Affiliate（可多選）同日期範圍，再按下面按鈕從 Power BI 匯出。改咗 Affiliate 會自動重新載入，唔使再撳。'
+);
+
+// 業績 JS 會 toggle #more-actions-wrapper 嘅 .hidden（原本設計係有數據才顯示「更多操作」）。
+// 但新 header 將「使用指南」都收埋落呢個選單，選單要常駐；改為只 toggle 內部項目。
+salesAppJs = salesAppJs.split(
+  "document.getElementById('btn-export-share').classList.remove('hidden');"
+).join(
+  "document.getElementById('btn-export-share').classList.remove('hidden');\n" +
+  "      document.getElementById('btn-email-draft').classList.remove('hidden');\n" +
+  "      document.getElementById('btn-reset').classList.remove('hidden');"
+);
+assert(
+  salesAppJs.includes("document.getElementById('btn-email-draft').classList.remove('hidden');"),
+  'email-draft show patch failed'
+);
+
+// 舊 header 用 emoji「📖 使用指南」做按鈕文字，新 header 將 emoji 同文字分開兩個 span，
+// 所以任何靠按鈕 textContent 判斷嘅地方都要避免。檢查一下有冇這類硬編碼。
+assert(!/btn-user-guide'\)\.textContent\s*=/.test(salesAppJs), 'btn-user-guide textContent overwrite found');
+
+// 重設時舊代碼會隱藏 wrapper；新 header 要保留選單（入面有「使用指南」），
+// 所以改為隱藏內部資料相關項目，並關閉選單。
+salesAppJs = salesAppJs.split(
+  "document.getElementById('more-actions-wrapper').classList.add('hidden');"
+).join(
+  "document.getElementById('btn-export-share').classList.add('hidden');\n" +
+  "      document.getElementById('btn-email-draft').classList.add('hidden');\n" +
+  "      document.getElementById('btn-reset').classList.add('hidden');"
+);
+salesAppJs = salesAppJs.split(
+  "document.getElementById('more-actions-wrapper').classList.remove('hidden');"
+).join(
+  "document.getElementById('btn-export-share').classList.remove('hidden');\n" +
+  "      document.getElementById('btn-email-draft').classList.remove('hidden');\n" +
+  "      document.getElementById('btn-reset').classList.remove('hidden');"
 );
 
 /* ============ 7. Patch supply JS ============ */
@@ -438,10 +768,13 @@ supplyAppJs = supplyAppJs.replace(pd,
                     if (window.saveSupplyState) window.saveSupplyState();
                     if (window.updateSupplyPill) window.updateSupplyPill(true);`);
 
-// resetData: clear supply localStorage + pill
+// confirmResetData: 用戶喺確認 modal 撳「確認」先真係清 localStorage + pill
+// （resetData 淨係開 modal；如果喺 resetData 清，用戶撳取消都會冇咗資料）
+const confirmResetDecl = `const confirmResetData = () => {`;
+assert(supplyAppJs.includes(confirmResetDecl), 'confirmResetData not found');
 supplyAppJs = supplyAppJs.replace(
-  /const resetData = \(\) => \{/,
-  `const resetData = () => {
+  confirmResetDecl,
+  `const confirmResetData = () => {
                 try { localStorage.removeItem('EDD_SUPPLY_DASHBOARD_STATE_V1'); } catch(e) {}
                 if (window.updateSupplyPill) window.updateSupplyPill(false);`
 );
@@ -474,7 +807,7 @@ const sideTitle = '供需分析儀表板';
 assert(appMarkup.includes(sideTitle), 'supply sidebar title not found');
 appMarkup = appMarkup.replace(sideTitle,
   sideTitle + `
-            <span id="supply-status-pill" class="ml-2 hidden px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 whitespace-nowrap">已載入</span>`);
+            <span id="supply-status-pill" class="ml-2 hidden px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 whitespace-nowrap">已載入</span>`);
 
 /* ============ 9. Global filter bar（兩頁共用嘅銷售資料範圍控制） ============
    Affiliate + 日期係「銷售記錄」嘅範圍：業績頁拉銷售明細用佢，供需頁第一張表
@@ -483,38 +816,40 @@ appMarkup = appMarkup.replace(sideTitle,
    pbi-sales-performance-autoload.js snippet 會自動接管呢條列嘅 UI。 */
 const globalFilterBar = `
     <!-- 全域篩選：銷售資料範圍（Affiliate + 日期），業績頁同供需頁共用 -->
-    <div id="global-filter-bar" class="fixed top-16 left-0 right-0 z-30 px-4 sm:px-6 lg:px-8 py-2.5">
-      <div class="max-w-7xl mx-auto flex flex-wrap items-end gap-x-5 gap-y-2">
-        <div class="flex items-center gap-2 pr-3.5 border-r border-slate-200">
-          <span class="inline-grid place-items-center w-6 h-6 rounded-lg bg-gradient-to-br from-indigo-500 to-blue-600 text-white text-[13px] shadow-sm shadow-indigo-500/30">⚡</span>
-          <span class="text-[13px] font-extrabold text-slate-800 tracking-tight whitespace-nowrap">Power BI 全域篩選</span>
-        </div>
-        <div class="flex flex-col">
-          <span class="gf-label">開始日期</span>
-          <input type="date" id="pbi-date-from" class="gf-input" />
-        </div>
-        <div class="flex flex-col">
-          <span class="gf-label">結束日期</span>
-          <input type="datetime-local" id="pbi-date-to" class="gf-input" />
-        </div>
-        <div class="flex flex-col relative" id="pbi-affiliate-wrapper">
-          <span class="gf-label">Affiliate（可多選）</span>
-          <button type="button" id="pbi-affiliate-toggle" class="gf-input inline-flex items-center justify-between gap-2 min-w-[200px] max-w-[260px] cursor-pointer">
-            <span id="pbi-affiliate-summary" class="truncate text-left">載入 Affiliate 清單中…</span>
-            <svg class="w-3.5 h-3.5 text-slate-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" /></svg>
-          </button>
-          <div id="pbi-affiliate-panel" class="hidden absolute left-0 top-full mt-1 w-72 rounded-xl border border-slate-200 bg-white shadow-xl z-50">
+    <div id="global-filter-bar" class="fixed left-0 right-0 z-30 py-2">
+      <div class="edd-container">
+        <div class="edd-toolbar">
+          <div class="edd-toolbar-group shrink-0">
+            <span class="edd-toolbar-badge">⚡</span>
+            <span class="edd-toolbar-title">全域篩選</span>
+          </div>
+          <span class="edd-toolbar-div" aria-hidden="true"></span>
+          <div class="edd-toolbar-group">
+            <label class="edd-toolbar-label" for="pbi-date-from">日期</label>
+            <input type="date" id="pbi-date-from" class="gf-input w-[132px]" aria-label="開始日期" />
+            <span class="text-slate-300 text-xs select-none" aria-hidden="true">→</span>
+            <input type="datetime-local" id="pbi-date-to" class="gf-input w-[176px]" aria-label="結束日期" />
+          </div>
+          <span class="edd-toolbar-div" aria-hidden="true"></span>
+          <div class="edd-toolbar-group relative" id="pbi-affiliate-wrapper">
+            <label class="edd-toolbar-label" for="pbi-affiliate-toggle">Affiliate</label>
+            <button type="button" id="pbi-affiliate-toggle" class="gf-input inline-flex items-center justify-between gap-2 w-[250px] max-w-[38vw] cursor-pointer">
+              <span id="pbi-affiliate-summary" class="truncate text-left">載入清單中…</span>
+              <svg class="w-3.5 h-3.5 text-slate-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" /></svg>
+            </button>
+          <div id="pbi-affiliate-panel" class="hidden absolute left-0 top-full mt-1.5 w-72 bg-white z-50">
             <div class="p-2 border-b border-slate-100 flex items-center gap-1.5">
-              <input type="text" id="pbi-affiliate-search" placeholder="搜尋 Affiliate…" class="flex-1 min-w-0 rounded-md border border-slate-300 px-3 py-1.5 text-xs text-slate-900 outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500" />
-              <button type="button" id="pbi-affiliate-all" class="shrink-0 text-xs font-bold text-indigo-600 hover:text-indigo-800 px-2 py-1.5 cursor-pointer" title="選取目前篩選出嘅全部">全選</button>
+              <input type="text" id="pbi-affiliate-search" placeholder="搜尋 Affiliate…" class="flex-1 min-w-0 border border-slate-300 px-3 py-1.5 text-xs text-slate-900 outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500" />
+              <button type="button" id="pbi-affiliate-all" class="shrink-0 text-xs font-bold text-blue-600 hover:text-blue-800 px-2 py-1.5 cursor-pointer" title="選取目前篩選出嘅全部">全選</button>
               <button type="button" id="pbi-affiliate-none" class="shrink-0 text-xs font-bold text-slate-500 hover:text-slate-700 px-2 py-1.5 cursor-pointer">清除</button>
             </div>
             <div id="pbi-affiliate-list" class="max-h-56 overflow-y-auto p-1.5"></div>
             <p id="pbi-affiliate-status" class="px-3 py-1.5 text-[11px] text-slate-400 border-t border-slate-100"></p>
           </div>
-        </div>
-        <div class="flex items-center gap-2 pb-0.5">
-          <span id="global-data-pill" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-100 text-slate-500 border border-slate-200 whitespace-nowrap">尚未載入資料</span>
+          </div>
+          <div class="ml-auto flex items-center shrink-0">
+            <span id="global-data-pill" class="edd-pill">尚未載入資料</span>
+          </div>
         </div>
       </div>
     </div>
@@ -553,12 +888,12 @@ const mergedController = `
     var sale = window.salesDataLoaded();
     var supply = window.supplyDataLoaded();
     var txt, cls;
-    if (sale && supply) { txt = '業績 ✓ · 供需 ✓'; cls = 'bg-emerald-50 text-emerald-700 border-emerald-200'; }
-    else if (sale) { txt = '業績 ✓ · 供需 —'; cls = 'bg-blue-50 text-blue-700 border-blue-200'; }
-    else if (supply) { txt = '業績 — · 供需 ✓'; cls = 'bg-indigo-50 text-indigo-700 border-indigo-200'; }
-    else { txt = '尚未載入資料'; cls = 'bg-slate-100 text-slate-500 border-slate-200'; }
+    if (sale && supply) { txt = '業績 ✓ · 供需 ✓'; cls = 'is-both'; }
+    else if (sale) { txt = '業績 ✓ · 供需 —'; cls = 'is-sales'; }
+    else if (supply) { txt = '業績 — · 供需 ✓'; cls = 'is-supply'; }
+    else { txt = '尚未載入資料'; cls = ''; }
     pill.textContent = txt;
-    pill.className = 'inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold border whitespace-nowrap ' + cls;
+    pill.className = 'edd-pill ' + cls;
   }
   window.updateGlobalPill = updateGlobalPill;
 
@@ -573,51 +908,37 @@ const mergedController = `
     var navSale = $('nav-view-sales');
     var navSupply = $('nav-view-supply');
     if (navSale && navSupply) {
-      var activeCls = ['bg-white', 'text-brand-700', 'shadow-sm', 'ring-1', 'ring-slate-200'];
-      var inactiveCls = ['text-slate-500', 'hover:text-slate-800', 'hover:bg-white/60'];
+      // underline tab：active / inactive 全靠 .is-active，唔再逐個 class 加減
       [navSale, navSupply].forEach(function (b) {
-        b.classList.remove.apply(b.classList, activeCls.concat(inactiveCls));
+        b.classList.remove('is-active');
+        b.setAttribute('aria-selected', 'false');
       });
       var active = name === 'sales' ? navSale : navSupply;
-      var inactive = name === 'sales' ? navSupply : navSale;
-      active.classList.add.apply(active.classList, activeCls);
-      inactive.classList.add.apply(inactive.classList, inactiveCls);
+      active.classList.add('is-active');
+      active.setAttribute('aria-selected', 'true');
     }
     window.scrollTo(0, 0);
+    // 切換後重算一次（隱藏→顯示會改變可用高度）
+    if (typeof syncTopChrome === 'function') requestAnimationFrame(syncTopChrome);
   }
   window.switchView = switchView;
 
+  // ---- 頂部兩層（header + 篩選列）真實高度 → CSS 變數 ----
+  function syncTopChrome() {
+    var hdr = document.querySelector('header');
+    var bar = $('global-filter-bar');
+    if (!hdr) return;
+    var headerH = Math.round(hdr.getBoundingClientRect().height);
+    // 篩選列 top 由 header 高度決定，要先寫入 header 高度變數才量得準
+    document.documentElement.style.setProperty('--edd-header-h', headerH + 'px');
+    var barH = bar ? Math.round(bar.getBoundingClientRect().height) : 0;
+    document.documentElement.style.setProperty('--edd-chrome-h', (headerH + barH) + 'px');
+  }
+  window.syncTopChrome = syncTopChrome;
+
   // ---- 供需分析：localStorage 持久化 ----
-  window.saveSupplyState = function () {
-    try {
-      if (!window.__rawSalesData || !window.__rawInvData) return;
-      var payload = {
-        sales: window.__rawSalesData,
-        inv: window.__rawInvData,
-        pq: window.__rawPqData || null,
-        salesName: (window.__supplySalesName || ''),
-        invName: (window.__supplyInvName || ''),
-        pqName: (window.__supplyPqName || ''),
-        savedAt: new Date().toISOString()
-      };
-      localStorage.setItem('EDD_SUPPLY_DASHBOARD_STATE_V1', JSON.stringify(payload));
-    } catch (e) { console.warn('供需狀態儲存失敗', e); }
-  };
-  window.loadSupplyState = function () {
-    try {
-      var raw = localStorage.getItem('EDD_SUPPLY_DASHBOARD_STATE_V1');
-      if (!raw) return false;
-      var p = JSON.parse(raw);
-      if (!p || !p.sales || !p.inv) return false;
-      window.__PRELOADED_SALES__ = p.sales;
-      window.__PRELOADED_INV__ = p.inv;
-      window.__PRELOADED_PQ__ = p.pq || null;
-      window.__PRELOADED_SALES_NAME__ = p.salesName || 'TableDetail.xlsx';
-      window.__PRELOADED_INV_NAME__ = p.invName || 'ProductList.xlsx';
-      window.__PRELOADED_PQ_NAME__ = p.pqName || 'PQ_report.xlsx';
-      return true;
-    } catch (e) { return false; }
-  };
+  // saveSupplyState / loadSupplyState 喺 supplyPersistenceJs（先於 supplyAppJs 執行）定義，
+  // 因為供頁 Vue setup() 嘅 localStorage 還原喺 mount 時就要用到。
 
   // ---- Affiliate / 日期 ----
   // 注意：PbiAffiliateGetSelected / PbiAffiliateSetSelected 由 pbi-sales-performance-autoload.js
@@ -647,12 +968,67 @@ const mergedController = `
     var navSupply = $('nav-view-supply');
     if (navSale) navSale.addEventListener('click', function () { switchView('sales'); });
     if (navSupply) navSupply.addEventListener('click', function () { switchView('supply'); });
+
+    // 量度 header + 篩選列嘅真實總高度，寫入 --edd-chrome-h。
+    // 主內容偏移同供頁高度全部靠佢，避免字體／縮放／換行造成錯位。
+    syncTopChrome();
+    window.addEventListener('resize', syncTopChrome);
+    if (window.ResizeObserver) {
+      var ro = new ResizeObserver(syncTopChrome);
+      var hdr = document.querySelector('header');
+      var bar = $('global-filter-bar');
+      if (hdr) ro.observe(hdr);
+      if (bar) ro.observe(bar);
+    }
+    // 字體載入完成後高度可能微變，再量一次
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(syncTopChrome);
+
     switchView('sales');
+    // 供頁喺 controller 之前 mount：如果佢啱啱由 localStorage 還原咗資料，
+    // 嗰陣 updateSupplyPill 仲未定義會 skip，所以喺度補返粒 pill
+    if (window.__PRELOADED_SALES__ && window.__PRELOADED_INV__) updateSupplyPill(true);
     setTimeout(updateGlobalPill, 300);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
   else boot();
 })();
+`;
+
+/* ============ 11b. Supply persistence helpers（要先於 supplyAppJs 執行） ============ */
+// 供頁 Vue setup() 喺 mount 時就會叫 window.loadSupplyState() 還原 localStorage，
+// 所以呢兩個 function 一定要喺 supplyAppJs 之前定義，否則 refresh 還原會靜靜哋 skip。
+const supplyPersistenceJs = `
+// ---- 供需分析：localStorage 持久化（先於供頁 app 執行） ----
+window.saveSupplyState = function () {
+  try {
+    if (!window.__rawSalesData || !window.__rawInvData) return;
+    var payload = {
+      sales: window.__rawSalesData,
+      inv: window.__rawInvData,
+      pq: window.__rawPqData || null,
+      salesName: (window.__supplySalesName || ''),
+      invName: (window.__supplyInvName || ''),
+      pqName: (window.__supplyPqName || ''),
+      savedAt: new Date().toISOString()
+    };
+    localStorage.setItem('EDD_SUPPLY_DASHBOARD_STATE_V1', JSON.stringify(payload));
+  } catch (e) { console.warn('供需狀態儲存失敗', e); }
+};
+window.loadSupplyState = function () {
+  try {
+    var raw = localStorage.getItem('EDD_SUPPLY_DASHBOARD_STATE_V1');
+    if (!raw) return false;
+    var p = JSON.parse(raw);
+    if (!p || !p.sales || !p.inv) return false;
+    window.__PRELOADED_SALES__ = p.sales;
+    window.__PRELOADED_INV__ = p.inv;
+    window.__PRELOADED_PQ__ = p.pq || null;
+    window.__PRELOADED_SALES_NAME__ = p.salesName || 'TableDetail.xlsx';
+    window.__PRELOADED_INV_NAME__ = p.invName || 'ProductList.xlsx';
+    window.__PRELOADED_PQ_NAME__ = p.pqName || 'PQ_report.xlsx';
+    return true;
+  } catch (e) { return false; }
+};
 `;
 
 /* ============ 12. Assemble merged document ============ */
@@ -696,6 +1072,8 @@ merged.push('<script>\n' + snipSalesAuto + '\n</script>');
 merged.push('<!-- PBI_TOKEN_BRIDGE_END -->');
 
 merged.push('<script>\n' + salesAppJs + '\n</script>');
+// 持久化 helpers 要先於供頁 app：供頁 setup() 一 mount 就會叫 loadSupplyState()
+merged.push('<script id="supply-persistence-script">\n' + supplyPersistenceJs + '\n</script>');
 merged.push('<script>\n' + supplyAppJs + '\n</script>');
 merged.push('<script id="merged-controller-script">\n' + mergedController + '\n</script>');
 

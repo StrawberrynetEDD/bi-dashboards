@@ -490,6 +490,14 @@
   }
   window.runSalesAutoLoad = runSalesAutoLoad;
 
+  // 公開俾其他流程（例如供需頁一鍵載入）套用同一套銷售表篩選邏輯：
+  // 年份 DAX patch、Affiliate DAX patch、解析後嘅日期範圍過濾。
+  window.PbiSalesPayloadPatch = {
+    years: patchSalesPayloadYears,
+    affiliates: patchSalesPayloadAffiliates,
+    filterRows: filterRowsByRange,
+  };
+
   // ------------------------------------------------ EDD BI Shell 整合
   var shellAutoTimer = null;
 
