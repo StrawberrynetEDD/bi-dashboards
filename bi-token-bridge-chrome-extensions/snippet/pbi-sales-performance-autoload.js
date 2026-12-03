@@ -179,6 +179,30 @@
     });
   }
 
+  // ---- 對外 API：俾合併頁控制器讀寫 Affiliate 選擇 ----
+  window.PbiAffiliateGetSelected = function () {
+    return getSelectedAffiliates();
+  };
+  window.PbiAffiliateSetSelected = function (names) {
+    affiliateState.selected = {};
+    if (Array.isArray(names)) {
+      names.forEach(function (n) {
+        if (n != null && n !== '') affiliateState.selected[String(n)] = true;
+      });
+    }
+    var search = affEl('pbi-affiliate-search');
+    renderAffiliateList(search ? search.value : '');
+    updateAffiliateSummary();
+  };
+
+  var suppressChangeNotify = false;
+  function notifyAffiliateChanged() {
+    if (suppressChangeNotify) return;
+    if (typeof window.onGlobalAffiliateChange === 'function') {
+      try { window.onGlobalAffiliateChange(); } catch (e) { /* noop */ }
+    }
+  }
+
   function updateAffiliateSummary() {
     var summary = affEl('pbi-affiliate-summary');
     if (!summary) return;
@@ -314,6 +338,7 @@
         });
         renderAffiliateList(search ? search.value : '');
         updateAffiliateSummary();
+        notifyAffiliateChanged();
       });
     }
 
@@ -323,6 +348,7 @@
         affiliateState.selected = {};
         renderAffiliateList(search ? search.value : '');
         updateAffiliateSummary();
+        notifyAffiliateChanged();
       });
     }
 
@@ -333,6 +359,7 @@
       if (t.checked) affiliateState.selected[t.value] = true;
       else delete affiliateState.selected[t.value];
       updateAffiliateSummary();
+      notifyAffiliateChanged();
     });
 
     updateAffiliateSummary();
@@ -351,23 +378,25 @@
     btn.textContent = loading ? '⏳ 正在從 Power BI 載入…' : BTN_DEFAULT_HTML;
   }
 
-  async function runSalesAutoLoad() {
+  async function runSalesAutoLoad(opts) {
+    opts = opts || {};
     var fromEl = document.getElementById('pbi-date-from');
     var toEl = document.getElementById('pbi-date-to');
     var fromDate = parseDateInput(fromEl && fromEl.value);
     var toDate = parseDatetimeLocal(toEl && toEl.value);
+    var isAuto = !!opts.auto;
 
     if (!fromDate || !toDate) {
-      if (typeof showToast === 'function') showToast('請選擇開始日期與結束日期', 'error');
+      if (!isAuto && typeof showToast === 'function') showToast('請選擇開始日期與結束日期', 'error');
       return;
     }
     if (fromDate > toDate) {
-      if (typeof showToast === 'function') showToast('開始日期不能晚於結束日期', 'error');
+      if (!isAuto && typeof showToast === 'function') showToast('開始日期不能晚於結束日期', 'error');
       return;
     }
     var affiliates = getSelectedAffiliates();
     if (affiliates.length === 0) {
-      if (typeof showToast === 'function') showToast('請至少選擇一個 Affiliate', 'error');
+      if (!isAuto && typeof showToast === 'function') showToast('請至少選擇一個 Affiliate', 'error');
       return;
     }
     if (!window.PBITokenBridge || typeof window.PBITokenBridge.getPresetJson !== 'function') {
@@ -381,29 +410,26 @@
       return;
     }
 
+    var PL = window.PbiPageLoading;
     setBtnLoading(true);
-    if (window.PbiPageLoading) {
-      window.PbiPageLoading.show('從 Power BI 載入銷售資料', '正在檢查登入…');
-    }
+    if (PL) PL.show('從 Power BI 載入銷售資料', '正在檢查登入…', 3);
 
     try {
       var token = await ensurePbiToken({
         foreground: true,
         closeOnCapture: true,
         onProgress: function (ev) {
-          if (!window.PbiPageLoading) return;
+          if (!PL) return;
           if (ev.stage === 'opening-powerbi') {
-            window.PbiPageLoading.update('開啟 Power BI', '正在開啟分頁以取得登入 token…');
+            PL.update('開啟 Power BI', '正在開啟分頁以取得登入 token…', 8);
           } else if (ev.stage === 'waiting-powerbi') {
-            window.PbiPageLoading.update('等待 Power BI', '已開啟 Power BI，登入後會自動取得 token 並關閉分頁…');
+            PL.update('等待 Power BI', '已開啟 Power BI，登入後會自動取得 token 並關閉分頁…', 15);
           }
         },
       });
       if (!token) throw new Error('無法取得 Power BI token，請先登入');
 
-      if (window.PbiPageLoading) {
-        window.PbiPageLoading.update('讀取匯出範本', '套用所選日期與 ' + affiliates.length + ' 個 Affiliate…');
-      }
+      if (PL) PL.update('讀取匯出範本', '套用所選日期與 ' + affiliates.length + ' 個 Affiliate…', 30);
       var presetRes = await window.PBITokenBridge.getPresetJson('sales-records');
       if (!presetRes || !presetRes.ok || !presetRes.payload) {
         throw new Error('無法載入 sales-records preset');
@@ -411,15 +437,13 @@
       var body = patchSalesPayloadYears(presetRes.payload, fromDate, toDate);
       body = patchSalesPayloadAffiliates(body, affiliates);
 
-      if (window.PbiPageLoading) {
-        window.PbiPageLoading.update('匯出銷售明細', 'Power BI 運算中（可能需數十秒）…');
-      }
+      if (PL) PL.update('匯出銷售明細', 'Power BI 運算中（可能需數十秒）…', 45);
       var res = await window.PBITokenBridge.exportXlsx(body, { host: HOST });
       if (!res || !res.ok) {
         throw new Error((res && (res.error || res.status)) || '匯出失敗');
       }
 
-      if (window.PbiPageLoading) window.PbiPageLoading.update('解析並篩選', '依選定日期範圍過濾列…');
+      if (PL) PL.update('解析並篩選', '依選定日期範圍過濾列…', 80);
       var wb = XLSX.read(res.xlsxBase64, { type: 'base64' });
       var sheet = wb.Sheets[wb.SheetNames[0]];
       var rows = XLSX.utils.sheet_to_json(sheet, { defval: null, raw: true });
@@ -428,6 +452,7 @@
         throw new Error('選定區間內沒有資料列，請放大年度或日期範圍');
       }
 
+      if (PL) PL.update('寫入儀表板', '準備 ' + filtered.length.toLocaleString() + ' 筆資料…', 90);
       var outWb = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(outWb, XLSX.utils.json_to_sheet(filtered), 'Data');
       var outBytes = XLSX.write(outWb, { bookType: 'xlsx', type: 'array' });
@@ -442,20 +467,20 @@
       input.files = dt.files;
       input.dispatchEvent(new Event('change', { bubbles: true }));
 
-      if (window.PbiPageLoading) {
-        window.PbiPageLoading.update('✓ 完成', '已載入 ' + filtered.length.toLocaleString() + ' 筆');
+      if (PL) {
+        PL.update('✓ 完成', '已載入 ' + filtered.length.toLocaleString() + ' 筆', 100);
         setTimeout(function () {
-          window.PbiPageLoading.hide();
+          PL.hide();
         }, 1200);
       }
       if (typeof showToast === 'function') {
         showToast('已從 Power BI 載入 ' + filtered.length.toLocaleString() + ' 筆銷售資料', 'success');
       }
     } catch (e) {
-      if (window.PbiPageLoading) {
-        window.PbiPageLoading.error('載入失敗', String((e && e.message) || e).slice(0, 120));
+      if (PL) {
+        PL.error('載入失敗', String((e && e.message) || e).slice(0, 120));
         setTimeout(function () {
-          window.PbiPageLoading.hide();
+          PL.hide();
         }, 6000);
       }
       if (typeof showToast === 'function') showToast(String((e && e.message) || e), 'error');
@@ -463,6 +488,44 @@
       setBtnLoading(false);
     }
   }
+  window.runSalesAutoLoad = runSalesAutoLoad;
+
+  // ------------------------------------------------ EDD BI Shell 整合
+  var shellAutoTimer = null;
+
+  function setDateInputs(fromVal, toVal) {
+    var fromEl = document.getElementById('pbi-date-from');
+    var toEl = document.getElementById('pbi-date-to');
+    if (fromEl && typeof fromVal === 'string' && fromVal) fromEl.value = fromVal;
+    if (toEl && typeof toVal === 'string' && toVal) toEl.value = toVal;
+  }
+
+  function handleShellFilter(data) {
+    if (Array.isArray(data.affiliates)) {
+      suppressChangeNotify = true;
+      window.PbiAffiliateSetSelected(data.affiliates);
+      suppressChangeNotify = false;
+    }
+    setDateInputs(data.dateFrom, data.dateTo);
+
+    var reason = String(data.reason || '');
+    if (reason.indexOf('auto') === 0) {
+      clearTimeout(shellAutoTimer);
+      shellAutoTimer = setTimeout(function () {
+        if (getSelectedAffiliates().length === 0) return;
+        runSalesAutoLoad({ auto: true });
+      }, 800);
+    } else {
+      runSalesAutoLoad({ auto: true });
+    }
+  }
+
+  window.addEventListener('message', function (ev) {
+    var d = ev.data;
+    if (!d || typeof d !== 'object') return;
+    if (d.source !== 'edd-bi-shell') return;
+    if (d.type === 'SHELL_FILTER') handleShellFilter(d);
+  });
 
   function initDefaults() {
     var fromEl = document.getElementById('pbi-date-from');
