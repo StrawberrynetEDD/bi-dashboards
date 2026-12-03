@@ -291,6 +291,7 @@
   }
   // 俾後掛 DOM 的頁面（例如供需頁 filter 卡由另一支 snippet 先插入）補綁
   window.PbiAffiliateBindUi = bindUi;
+  window.__PBI_AFFILIATE_SHARED = true;
 
   // ------------------------------------------------ 對外 API
 
@@ -334,9 +335,7 @@
   // ------------------------------------------------ boot
 
   function boot() {
-    // 注意：呢支 snippet 會先於 pbi-auto-load.js 執行，嗰陣 filter 卡（#pbi-scope-card）
-    // 仲未插入 DOM。所以呢度只做「有就綁」；真正初始化喺 mountOneClickBar 之後
-    // 由 PbiAffiliateBindUi + PbiDateSetDefaults 補做。
+    // 篩選 DOM 由 pbi-dashboard-dock.js 喺 parse 時插入，呢度 DOMContentLoaded 先綁。
     bindUi();
 
     var fromEl = el('pbi-date-from');

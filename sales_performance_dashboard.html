@@ -126,55 +126,13 @@
     <!-- 狀態 A：首次開啟空白版型 -->
     <section id="empty-state-view" class="py-8 sm:py-14">
       <div class="max-w-3xl mx-auto space-y-6">
-        <!-- Power BI 自動載入（建議首選，日期由你設定） -->
-        <div class="rounded-2xl bg-gradient-to-br from-indigo-600 to-blue-600 p-[2px] shadow-xl shadow-indigo-500/20">
-          <div class="rounded-[14px] bg-white p-6 sm:p-8 space-y-5">
-            <div class="flex flex-wrap items-center gap-2">
-              <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-100 text-indigo-800 text-xs font-extrabold uppercase tracking-wide">⚡ 建議使用</span>
-              <h2 class="text-lg sm:text-xl font-extrabold text-slate-900">一鍵從 Power BI 自動載入銷售資料</h2>
-            </div>
-            <p class="text-sm text-slate-600 leading-relaxed max-w-2xl">
-              揀好 <strong>Affiliate（可多選）</strong>同日期範圍後按下按鈕，即會從 Power BI 匯出。
-            </p>
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div class="p-4 rounded-xl bg-slate-50 border border-slate-200">
-                <label for="pbi-date-from" class="block text-xs font-bold text-slate-600 mb-2">開始日期</label>
-                <input type="date" id="pbi-date-from" class="w-full rounded-lg border border-slate-300 px-4 py-2.5 text-sm text-slate-900 bg-white focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none" />
-              </div>
-              <div class="p-4 rounded-xl bg-slate-50 border border-slate-200">
-                <label for="pbi-date-to" class="block text-xs font-bold text-slate-600 mb-2">結束日期</label>
-                <input type="datetime-local" id="pbi-date-to" class="w-full rounded-lg border border-slate-300 px-4 py-2.5 text-sm text-slate-900 bg-white focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none" />
-              </div>
-              <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 sm:col-span-2 relative" id="pbi-affiliate-wrapper">
-                <label class="block text-xs font-bold text-slate-600 mb-2">Affiliate（可多選）</label>
-                <button type="button" id="pbi-affiliate-toggle" class="w-full inline-flex items-center justify-between gap-2 rounded-lg border border-slate-300 px-4 py-2.5 text-sm text-slate-900 bg-white focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none cursor-pointer">
-                  <span id="pbi-affiliate-summary" class="truncate text-left">載入 Affiliate 清單中…</span>
-                  <svg class="w-4 h-4 text-slate-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" /></svg>
-                </button>
-                <div id="pbi-affiliate-panel" class="hidden absolute left-4 right-4 top-full mt-1 rounded-lg border border-slate-200 bg-white shadow-xl z-30">
-                  <div class="p-2 border-b border-slate-100 flex items-center gap-1.5">
-                    <input type="text" id="pbi-affiliate-search" placeholder="搜尋 Affiliate…" class="flex-1 min-w-0 rounded-md border border-slate-300 px-3 py-1.5 text-sm text-slate-900 outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500" />
-                    <button type="button" id="pbi-affiliate-all" class="shrink-0 text-xs font-bold text-indigo-600 hover:text-indigo-800 px-2 py-1.5 cursor-pointer" title="選取目前篩選出嘅全部">全選</button>
-                    <button type="button" id="pbi-affiliate-none" class="shrink-0 text-xs font-bold text-slate-500 hover:text-slate-700 px-2 py-1.5 cursor-pointer">清除</button>
-                  </div>
-                  <div id="pbi-affiliate-list" class="max-h-56 overflow-y-auto p-1.5"></div>
-                  <p id="pbi-affiliate-status" class="px-3 py-1.5 text-[11px] text-slate-400 border-t border-slate-100"></p>
-                </div>
-              </div>
-            </div>
-            <button type="button" id="btn-pbi-load-sales" class="w-full inline-flex items-center justify-center gap-3 px-6 py-4 rounded-xl bg-gradient-to-r from-indigo-600 to-blue-600 text-white text-base font-extrabold shadow-lg shadow-indigo-500/40 hover:from-indigo-700 hover:to-blue-700 active:scale-[0.99] transition cursor-pointer">
-              <svg class="w-6 h-6 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
-              從 Power BI 載入並開始分析
-            </button>
-            <p class="text-xs text-slate-500 text-center leading-relaxed">
-              需已安裝 <strong class="text-slate-700">EDD BI Token Bridge</strong>。以本機檔案開啟時，請於擴充功能詳情啟用「允許存取檔案網址」。
-              <span class="block mt-1.5 text-[11px] text-slate-400">
-                頁面 <!-- EXT_VERSION_START -->1.1.0<!-- EXT_VERSION_END -->
-                ・擴充功能 <span id="ext-version" class="font-mono">—</span>
-              </span>
-            </p>
-          </div>
-        </div>
+        <p class="text-sm text-slate-500 text-center leading-relaxed">
+          日期、Affiliate 同「從 Power BI 載入」都在右側。需已安裝 <strong class="text-slate-700">EDD BI Token Bridge</strong>。
+          <span class="block mt-1.5 text-[11px] text-slate-400">
+            頁面 <!-- EXT_VERSION_START -->1.1.0<!-- EXT_VERSION_END -->
+            ・擴充功能 <span id="ext-version" class="font-mono">—</span>
+          </span>
+        </p>
 
         <div class="flex items-center gap-4 text-xs font-bold text-slate-400 uppercase tracking-wider">
           <span class="flex-1 border-t border-slate-200"></span>
@@ -2022,6 +1980,7 @@
       state.savedAt = '';
       state.targets = {};
       localStorage.removeItem(STORAGE_KEY);
+      if (typeof window.PbiScopeFilterClear === 'function') window.PbiScopeFilterClear();
       if (state.chartInstance) {
         state.chartInstance.destroy();
         state.chartInstance = null;
@@ -5512,6 +5471,712 @@
 </script>
 <script>
 /**
+ * pbi-dashboard-dock.js — 右側共用欄：直向頁面切換 + 日期／Affiliate 篩選。
+ *
+ * 兩個獨立 HTML 共用同一組篩選（EDD_BI_SCOPE_FILTER_V1）。
+ * 舊鍵 EDD_SUPPLY_FILTER_V1 會讀一次做遷移。
+ * 篩選 DOM 的行為由 pbi-affiliate-filter.js（或業績頁舊實作）綁定，呢度只負責外殼同存檔。
+ */
+(function () {
+  'use strict';
+
+  var KEY = 'EDD_BI_SCOPE_FILTER_V1';
+  var OLD_KEY = 'EDD_SUPPLY_FILTER_V1';
+  var PIN_KEY = 'EDD_BI_DOCK_PIN_V1';
+  var savedAffiliates = null;
+  var muteSave = false;
+
+  function readCollapsed() {
+    try { return localStorage.getItem(PIN_KEY) === 'collapsed'; } catch (e) { return false; }
+  }
+
+  function readStore() {
+    var raw = null;
+    try { raw = localStorage.getItem(KEY) || localStorage.getItem(OLD_KEY); } catch (e) { return null; }
+    if (!raw) return null;
+    try {
+      var p = JSON.parse(raw);
+      return p && typeof p === 'object' ? p : null;
+    } catch (e) { return null; }
+  }
+
+  function save() {
+    if (muteSave) return;
+    try {
+      var fromEl = document.getElementById('pbi-date-from');
+      var toEl = document.getElementById('pbi-date-to');
+      var payload = {
+        dateFrom: (fromEl && fromEl.value) || '',
+        dateTo: (toEl && toEl.value) || '',
+        affiliates: typeof window.PbiAffiliateGetSelected === 'function'
+          ? window.PbiAffiliateGetSelected() : (savedAffiliates || []),
+        savedAt: new Date().toISOString(),
+      };
+      localStorage.setItem(KEY, JSON.stringify(payload));
+    } catch (e) { /* quota / private mode */ }
+  }
+
+  function applySavedAffiliates() {
+    if (!savedAffiliates) return;
+    if (typeof window.PbiAffiliateSetSelected !== 'function') return;
+    if (typeof window.PbiAffiliateSuppressNotify === 'function') window.PbiAffiliateSuppressNotify(true);
+    window.PbiAffiliateSetSelected(savedAffiliates);
+    if (typeof window.PbiAffiliateSuppressNotify === 'function') window.PbiAffiliateSuppressNotify(false);
+  }
+
+  function placeAffiliatePanel() {
+    var btn = document.getElementById('pbi-affiliate-toggle');
+    var panel = document.getElementById('pbi-affiliate-panel');
+    if (!btn || !panel || panel.classList.contains('hidden')) return;
+    var r = btn.getBoundingClientRect();
+    var margin = 8;
+    var width = r.width;
+    var left = Math.max(margin, Math.min(r.left, window.innerWidth - width - margin));
+    var spaceBelow = window.innerHeight - r.bottom;
+    var spaceAbove = r.top;
+    panel.style.left = left + 'px';
+    panel.style.width = width + 'px';
+    if (spaceBelow < 260 && spaceAbove > spaceBelow) {
+      panel.style.top = 'auto';
+      panel.style.bottom = (window.innerHeight - r.top + 6) + 'px';
+      panel.style.maxHeight = Math.max(160, spaceAbove - 16) + 'px';
+    } else {
+      panel.style.bottom = 'auto';
+      panel.style.top = (r.bottom + 6) + 'px';
+      panel.style.maxHeight = Math.max(160, spaceBelow - 16) + 'px';
+    }
+  }
+
+  function dockHtml(isSupply) {
+    var salesActive = isSupply ? '' : ' is-active';
+    var supplyActive = isSupply ? ' is-active' : '';
+    var salesCurrent = isSupply ? '' : ' aria-current="page"';
+    var supplyCurrent = isSupply ? ' aria-current="page"' : '';
+    return (
+      '<div class="bi-dock-filter">' +
+        '<div class="bi-dock-filter-inner">' +
+          '<div class="bi-dock-head">' +
+            '<span class="bi-dock-kicker">篩選條件</span>' +
+            '<p class="bi-dock-note">兩個儀表板共用。只套用到銷售記錄；庫存同 PQ 全量載入。</p>' +
+          '</div>' +
+          '<label class="bi-dock-label" for="pbi-date-from">開始日期</label>' +
+          '<input type="date" id="pbi-date-from" class="bi-dock-input" />' +
+          '<label class="bi-dock-label" for="pbi-date-to">結束日期</label>' +
+          '<input type="datetime-local" id="pbi-date-to" class="bi-dock-input" />' +
+          '<div id="pbi-affiliate-wrapper" class="bi-dock-aff">' +
+            '<span class="bi-dock-label">Affiliate（可多選）</span>' +
+            '<button type="button" id="pbi-affiliate-toggle" class="bi-dock-input bi-dock-toggle" aria-expanded="false">' +
+              '<span id="pbi-affiliate-summary">載入 Affiliate 清單中…</span>' +
+              '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" /></svg>' +
+            '</button>' +
+            '<div id="pbi-affiliate-panel" class="hidden">' +
+              '<div class="bi-aff-tools">' +
+                '<input type="text" id="pbi-affiliate-search" placeholder="搜尋 Affiliate…" />' +
+                '<button type="button" id="pbi-affiliate-all">全選</button>' +
+                '<button type="button" id="pbi-affiliate-none">清除</button>' +
+              '</div>' +
+              '<div id="pbi-affiliate-list"></div>' +
+              '<p id="pbi-affiliate-status"></p>' +
+            '</div>' +
+          '</div>' +
+          '<button type="button" id="' + (isSupply ? 'pbi-auto-load-all-btn' : 'btn-pbi-load-sales') + '" class="bi-dock-load">' +
+            'Power BI 載入並開始分析' +
+          '</button>' +
+          '<p class="bi-dock-load-hint">' +
+            (isSupply
+              ? '日期同 Affiliate 只套用到銷售記錄。庫存同 PQ 全量載入。'
+              : '揀好上面的日期同 Affiliate，再按此從 Power BI 匯出。') +
+          '</p>' +
+        '</div>' +
+      '</div>' +
+      '<nav class="bi-dock-switch" aria-label="切換儀表板">' +
+        '<button type="button" id="bi-dock-pin" class="bi-dock-pin" aria-pressed="true" title="已固定，按一下收起" aria-label="已固定，按一下收起">' +
+          '<svg class="bi-dock-pin-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 9V4h1V2H7v2h1v5c0 1.66-1.34 3-3 3v2h5.97v7l1 1 1-1v-7H19v-2c-1.66 0-3-1.34-3-3z"/></svg>' +
+          '<svg class="bi-dock-pin-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5"/></svg>' +
+        '</button>' +
+        '<div class="bi-dock-switch-links">' +
+          '<a href="sales_performance_dashboard.html" class="' + salesActive.trim() + '"' + salesCurrent + ' title="EDD 各平台業績儀表板"><span>業績</span></a>' +
+          '<a href="supply_demand_dashboard.html" class="' + supplyActive.trim() + '"' + supplyCurrent + ' title="產品供需分析儀表板"><span>供需</span></a>' +
+        '</div>' +
+      '</nav>'
+    );
+  }
+
+  function syncPin(collapsed) {
+    var btn = document.getElementById('bi-dock-pin');
+    var filter = document.querySelector('#bi-dock .bi-dock-filter');
+    var label = collapsed ? '已收起，按一下固定展開' : '已固定，按一下收起';
+    if (btn) {
+      btn.setAttribute('aria-pressed', collapsed ? 'false' : 'true');
+      btn.title = label;
+      btn.setAttribute('aria-label', label);
+    }
+    if (filter) filter.setAttribute('aria-hidden', collapsed ? 'true' : 'false');
+    if (collapsed) {
+      var panel = document.getElementById('pbi-affiliate-panel');
+      var toggle = document.getElementById('pbi-affiliate-toggle');
+      if (panel) panel.classList.add('hidden');
+      if (toggle) toggle.setAttribute('aria-expanded', 'false');
+    }
+  }
+
+  function setCollapsed(collapsed) {
+    document.documentElement.classList.toggle('bi-dock-collapsed', !!collapsed);
+    try { localStorage.setItem(PIN_KEY, collapsed ? 'collapsed' : 'pinned'); } catch (e) { /* private mode */ }
+    syncPin(!!collapsed);
+  }
+
+  function inject() {
+    if (document.getElementById('bi-dock')) return;
+    document.querySelectorAll('nav.bi-switcher').forEach(function (n) { n.parentNode.removeChild(n); });
+    if (readCollapsed()) document.documentElement.classList.add('bi-dock-collapsed');
+
+    var file = (location.pathname.split('/').pop() || '').toLowerCase();
+    var isSupply = file.indexOf('supply') !== -1;
+
+    if (!document.getElementById('bi-dock-style')) {
+      var st = document.createElement('style');
+      st.id = 'bi-dock-style';
+      st.textContent = [
+        ':root { --bi-dock-w: 332px; --bi-dock-switch: 48px; }',
+        'html.bi-dock-collapsed { --bi-dock-w: var(--bi-dock-switch); }',
+        'body { padding-right: var(--bi-dock-w); }',
+        'body > header { right: var(--bi-dock-w) !important; }',
+        '#toast-container { right: calc(var(--bi-dock-w) + 1.25rem) !important; }',
+        'html.bi-dock-animate body { transition: padding-right .22s ease; }',
+        'html.bi-dock-animate body > header { transition: right .22s ease; }',
+        'html.bi-dock-animate #toast-container { transition: right .22s ease; }',
+        '#bi-dock {',
+        '  position: fixed; top: 0; right: 0; bottom: 0; z-index: 80;',
+        '  width: var(--bi-dock-w); display: flex; background: #fff;',
+        '  border-left: 1px solid #e2e8f0;',
+        '  box-shadow: -16px 0 40px -24px rgba(15, 23, 42, .45);',
+        '  box-sizing: border-box;',
+        '}',
+        'html.bi-dock-animate #bi-dock { transition: width .22s ease; }',
+        '.bi-dock-filter { flex: 1 1 auto; min-width: 0; overflow-y: auto; display: flex; flex-direction: column; }',
+        'html.bi-dock-collapsed .bi-dock-filter { flex: 0 0 0; width: 0; overflow: hidden; opacity: 0; pointer-events: none; }',
+        'html.bi-dock-animate .bi-dock-filter { transition: opacity .16s ease; }',
+        '.bi-dock-filter-inner { margin: auto 0; padding: 22px 16px 28px; display: flex; flex-direction: column; gap: 8px; }',
+        '.bi-dock-head { margin-bottom: 6px; }',
+        '.bi-dock-kicker {',
+        '  display: inline-flex; align-items: center; padding: 3px 8px; border-radius: 999px;',
+        '  background: #e0e7ff; color: #3730a3; font-size: 11px; font-weight: 800; letter-spacing: .04em;',
+        '}',
+        '.bi-dock-note { margin: 8px 0 0; font-size: 12px; line-height: 1.5; color: #64748b; }',
+        '.bi-dock-label { display: block; margin-top: 8px; font-size: 11px; font-weight: 800; color: #475569; }',
+        '.bi-dock-input {',
+        '  width: 100%; box-sizing: border-box; margin-top: 4px;',
+        '  border: 1px solid #cbd5e1; border-radius: 10px; background: #fff; color: #0f172a;',
+        '  padding: 8px 10px; font: inherit; font-size: 13px; outline: none;',
+        '}',
+        '.bi-dock-input:focus { border-color: #2563eb; box-shadow: 0 0 0 3px rgba(37, 99, 235, .15); }',
+        '.bi-dock-toggle {',
+        '  display: flex; align-items: center; justify-content: space-between; gap: 8px;',
+        '  text-align: left; cursor: pointer;',
+        '}',
+        '.bi-dock-toggle span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }',
+        '.bi-dock-toggle svg { width: 14px; height: 14px; flex: none; color: #94a3b8; }',
+        '.bi-dock-aff { position: relative; }',
+        '#pbi-affiliate-panel {',
+        '  position: fixed; z-index: 120; display: flex; flex-direction: column;',
+        '  background: #fff; border: 1px solid #e2e8f0; border-radius: 12px;',
+        '  box-shadow: 0 18px 40px -16px rgba(15, 23, 42, .35); overflow: hidden;',
+        '}',
+        '#pbi-affiliate-panel.hidden { display: none; }',
+        '.bi-aff-tools { display: flex; align-items: center; gap: 4px; padding: 8px; border-bottom: 1px solid #f1f5f9; }',
+        '#pbi-affiliate-search {',
+        '  flex: 1; min-width: 0; box-sizing: border-box; border: 1px solid #cbd5e1; border-radius: 8px;',
+        '  padding: 6px 8px; font: inherit; font-size: 12px; outline: none;',
+        '}',
+        '#pbi-affiliate-search:focus { border-color: #2563eb; }',
+        '#pbi-affiliate-all, #pbi-affiliate-none {',
+        '  flex: none; border: 0; background: transparent; cursor: pointer;',
+        '  font-size: 11px; font-weight: 800; padding: 6px;',
+        '}',
+        '#pbi-affiliate-all { color: #2563eb; }',
+        '#pbi-affiliate-none { color: #64748b; }',
+        '#pbi-affiliate-list { overflow-y: auto; padding: 6px; min-height: 0; }',
+        '#pbi-affiliate-status { margin: 0; padding: 6px 10px; font-size: 11px; color: #94a3b8; border-top: 1px solid #f1f5f9; }',
+        '.bi-dock-load {',
+        '  margin-top: 16px; width: 100%; box-sizing: border-box;',
+        '  border: 0; border-radius: 12px; padding: 12px 12px;',
+        '  background: linear-gradient(90deg, #4f46e5, #2563eb); color: #fff;',
+        '  font: inherit; font-size: 13px; font-weight: 800; line-height: 1.4; cursor: pointer;',
+        '  box-shadow: 0 10px 18px -8px rgba(79, 70, 229, .55);',
+        '}',
+        '.bi-dock-load:hover { background: linear-gradient(90deg, #4338ca, #1d4ed8); }',
+        '.bi-dock-load:active { transform: scale(.99); }',
+        '.bi-dock-load:disabled { opacity: .75; cursor: wait; }',
+        '.bi-dock-load-hint { margin: 8px 0 0; font-size: 11px; line-height: 1.5; color: #94a3b8; }',
+        '.bi-dock-switch {',
+        '  position: relative; width: var(--bi-dock-switch); flex: none; display: flex; flex-direction: column;',
+        '  border-left: 1px solid #e2e8f0; background: #f8fafc;',
+        '}',
+        'html.bi-dock-collapsed .bi-dock-switch { border-left: 0; }',
+        '.bi-dock-pin {',
+        '  position: absolute; top: 10px; left: 50%; transform: translateX(-50%); z-index: 2;',
+        '  width: 32px; height: 32px; padding: 0; border: 0; border-radius: 8px;',
+        '  display: flex; align-items: center; justify-content: center; cursor: pointer;',
+        '  background: #eef2ff; color: #2563eb;',
+        '}',
+        '.bi-dock-pin:hover { background: #e0e7ff; }',
+        '.bi-dock-pin svg { width: 16px; height: 16px; }',
+        '.bi-dock-pin-icon { fill: currentColor; }',
+        '.bi-dock-pin-chevron { display: none; }',
+        'html.bi-dock-collapsed .bi-dock-pin { background: transparent; color: #475569; }',
+        'html.bi-dock-collapsed .bi-dock-pin:hover { background: #eef2ff; color: #1d4ed8; }',
+        'html.bi-dock-collapsed .bi-dock-pin-icon { display: none; }',
+        'html.bi-dock-collapsed .bi-dock-pin-chevron { display: block; }',
+        '.bi-dock-switch-links { flex: 1; display: flex; flex-direction: column; justify-content: center; min-height: 0; }',
+        '.bi-dock-switch a {',
+        '  display: flex; align-items: center; justify-content: center;',
+        '  width: 100%; box-sizing: border-box; min-height: 92px; padding: 16px 0;',
+        '  text-decoration: none; color: #475569; border-bottom: 1px solid #e2e8f0;',
+        '}',
+        '.bi-dock-switch a span {',
+        '  writing-mode: vertical-rl; text-orientation: mixed;',
+        '  font-size: 13px; font-weight: 800; letter-spacing: .35em; line-height: 1;',
+        '  transform: translateY(.08em);',
+        '}',
+        '.bi-dock-switch a:last-child { border-bottom: 0; }',
+        '.bi-dock-switch a:hover { background: #eef2ff; color: #1e293b; }',
+        '.bi-dock-switch a.is-active { background: #2563eb; color: #fff; }',
+      ].join('\n');
+      document.head.appendChild(st);
+    }
+
+    var dock = document.createElement('aside');
+    dock.id = 'bi-dock';
+    dock.setAttribute('aria-label', '篩選與切換儀表板');
+    dock.innerHTML = dockHtml(isSupply);
+    document.body.appendChild(dock);
+    syncPin(readCollapsed());
+    var pinBtn = document.getElementById('bi-dock-pin');
+    if (pinBtn) {
+      pinBtn.addEventListener('click', function () {
+        setCollapsed(!document.documentElement.classList.contains('bi-dock-collapsed'));
+      });
+    }
+    requestAnimationFrame(function () {
+      document.documentElement.classList.add('bi-dock-animate');
+    });
+
+    var stored = readStore();
+    if (stored) {
+      var fromEl = document.getElementById('pbi-date-from');
+      var toEl = document.getElementById('pbi-date-to');
+      if (fromEl && stored.dateFrom) fromEl.value = stored.dateFrom;
+      if (toEl && stored.dateTo) toEl.value = stored.dateTo;
+      if (Array.isArray(stored.affiliates)) savedAffiliates = stored.affiliates;
+    }
+
+    dock.addEventListener('change', save);
+    dock.addEventListener('click', function (ev) {
+      var t = ev.target;
+      if (!t || !t.closest) return;
+      if (t.closest('#pbi-affiliate-all, #pbi-affiliate-none')) save();
+      if (t.closest('#pbi-affiliate-toggle')) setTimeout(placeAffiliatePanel, 0);
+    });
+    window.addEventListener('resize', placeAffiliatePanel);
+  }
+
+  window.PbiScopeFilterClear = function () {
+    muteSave = true;
+    try {
+      localStorage.removeItem(KEY);
+      localStorage.removeItem(OLD_KEY);
+    } catch (e) { /* ignore */ }
+    savedAffiliates = null;
+    var fromEl = document.getElementById('pbi-date-from');
+    var toEl = document.getElementById('pbi-date-to');
+    if (fromEl) fromEl.value = '';
+    if (toEl) toEl.value = '';
+    if (typeof window.PbiDateSetDefaults === 'function') window.PbiDateSetDefaults(true);
+    if (typeof window.PbiAffiliateSetSelected === 'function') window.PbiAffiliateSetSelected([]);
+    muteSave = false;
+  };
+
+  inject();
+
+  function onReady() {
+    applySavedAffiliates();
+    if (typeof window.PbiAffiliateWhenReady === 'function') {
+      window.PbiAffiliateWhenReady(applySavedAffiliates);
+    }
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', onReady);
+  } else {
+    onReady();
+  }
+})();
+</script>
+<script>
+/**
+ * pbi-affiliate-filter.js — 「日期範圍 + Affiliate 多選」篩選控件（兩頁共用）
+ *
+ * 只負責 UI 與狀態，唔綁任何頁面嘅載入掣：
+ *   - 日期：#pbi-date-from / #pbi-date-to（HTML 內已存在）
+ *   - Affiliate：#pbi-affiliate-toggle / -panel / -list / -search / -all / -none / -summary / -status
+ *
+ * 對外 API：
+ *   PbiAffiliateGetSelected() -> string[]
+ *   PbiAffiliateSetSelected(names)
+ *   PbiAffiliateReady() -> bool
+ *   PbiAffiliateWhenReady(cb)   等到清單載入完（或失敗用預設值）才 call
+ *   PbiAffiliateReload()        重新拉清單
+ *   PbiDateGetRange() -> { from: Date|null, to: Date|null, valid: bool }
+ *   PbiDateSetDefaults()        預設：去年 1/1 → 昨日 23:59（若輸入框為空）
+ *   PbiDateToInputValue(d) / PbiDateToDatetimeLocalValue(d)
+ *   PbiDateParseInput(v) / PbiDateParseDatetimeLocal(v)
+ *
+ * 變更通知：
+ *   window.onAffiliateChanged      有勾選改動時（全選／清除／逐個勾）
+ *   window.onFilterDateChanged     日期改動時
+ */
+(function () {
+  'use strict';
+
+  var AFFILIATES_API =
+    'https://s42.strawberrynet.com/BiDashboards/api/affiliates?filter=affiliateName';
+  var DEFAULT_AFFILIATES = ['Cosmetify'];
+
+  // ------------------------------------------------ 日期工具
+
+  function pad(n) {
+    return String(n).padStart(2, '0');
+  }
+
+  function toInputValue(d) {
+    if (!d) return '';
+    return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+  }
+
+  function toDatetimeLocalValue(d) {
+    if (!d) return '';
+    return (
+      d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) +
+      'T' + pad(d.getHours()) + ':' + pad(d.getMinutes())
+    );
+  }
+
+  function parseInput(v) {
+    if (!v) return null;
+    var p = String(v).split('-');
+    if (p.length !== 3) return null;
+    var d = new Date(parseInt(p[0], 10), parseInt(p[1], 10) - 1, parseInt(p[2], 10));
+    return isNaN(d.getTime()) ? null : d;
+  }
+
+  function parseDatetimeLocal(v) {
+    if (!v) return null;
+    var d = new Date(v);
+    return isNaN(d.getTime()) ? null : d;
+  }
+
+  function el(id) {
+    return document.getElementById(id);
+  }
+
+  function getDateRange() {
+    var fromDate = parseInput((el('pbi-date-from') || {}).value);
+    var toDate = parseDatetimeLocal((el('pbi-date-to') || {}).value);
+    return {
+      from: fromDate,
+      to: toDate,
+      valid: !!(fromDate && toDate && fromDate <= toDate),
+    };
+  }
+
+  // 預設範圍：去年 1 月 1 日 → 昨日 23:59（只在輸入框空白時填）
+  function setDateDefaults(force) {
+    var fromEl = el('pbi-date-from');
+    var toEl = el('pbi-date-to');
+    if (!fromEl || !toEl) return false;
+    if (!force && fromEl.value && toEl.value) return false;
+    var now = new Date();
+    var yesterday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1, 23, 59);
+    var from = new Date(yesterday.getFullYear() - 1, 0, 1);
+    fromEl.value = toInputValue(from);
+    toEl.value = toDatetimeLocalValue(yesterday);
+    return true;
+  }
+
+  // ------------------------------------------------ Affiliate 多選狀態
+
+  var state = {
+    all: [],
+    selected: {},
+    ready: false,
+    note: '',
+  };
+  var readyWaiters = [];
+  var suppressNotify = false;
+
+  function escapeHtml(str) {
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function getSelected() {
+    return state.all.filter(function (n) {
+      return state.selected[n];
+    });
+  }
+
+  function notifyChanged() {
+    if (suppressNotify) return;
+    if (typeof window.onAffiliateChanged === 'function') {
+      try { window.onAffiliateChanged(); } catch (e) { /* noop */ }
+    }
+  }
+
+  function updateSummary() {
+    var summary = el('pbi-affiliate-summary');
+    if (summary) {
+      if (!state.ready) {
+        summary.textContent = '載入 Affiliate 清單中…';
+      } else {
+        var sel = getSelected();
+        if (sel.length === 0) summary.textContent = '請選擇 Affiliate（至少一個）…';
+        else if (sel.length <= 2) summary.textContent = sel.join(', ');
+        else summary.textContent = '已選 ' + sel.length + ' 個：' + sel.slice(0, 2).join(', ') + '…';
+      }
+    }
+    var status = el('pbi-affiliate-status');
+    if (status) {
+      var n = getSelected().length;
+      status.textContent = state.note
+        ? state.note
+        : '共 ' + state.all.length + ' 個，已選 ' + n + ' 個';
+    }
+  }
+
+  function renderList(filter) {
+    var list = el('pbi-affiliate-list');
+    if (!list) return;
+    var kw = String(filter || '').trim().toLowerCase();
+    var html = '';
+    for (var i = 0; i < state.all.length; i++) {
+      var name = state.all[i];
+      if (kw && name.toLowerCase().indexOf(kw) === -1) continue;
+      html +=
+        '<label class="flex items-center gap-2 px-2 py-1.5 rounded hover:bg-slate-100 cursor-pointer text-sm text-slate-700">' +
+        '<input type="checkbox" class="pbi-affiliate-item accent-indigo-600 shrink-0" value="' +
+        escapeHtml(name) + '"' + (state.selected[name] ? ' checked' : '') + ' />' +
+        '<span class="truncate">' + escapeHtml(name) + '</span></label>';
+    }
+    list.innerHTML = html || '<p class="px-3 py-2 text-xs text-slate-400">冇符合嘅 Affiliate</p>';
+  }
+
+  function applyList(names, note) {
+    var seen = {};
+    var deduped = [];
+    for (var i = 0; i < (names || []).length; i++) {
+      var n = String(names[i] || '').trim();
+      if (!n || seen[n]) continue;
+      seen[n] = true;
+      deduped.push(n);
+    }
+    state.all = deduped.length ? deduped : DEFAULT_AFFILIATES.slice();
+    // 預設唔自動揀，由使用者自己揀；但如果之前已 SetSelected 過就保留
+    if (!state.pendingSelection) state.selected = {};
+    state.ready = true;
+    state.note = note || '';
+    renderList('');
+    if (state.pendingSelection) {
+      var want = state.pendingSelection;
+      state.pendingSelection = null;
+      window.PbiAffiliateSetSelected(want);
+    }
+    updateSummary();
+    flushReadyWaiters();
+  }
+
+  function flushReadyWaiters() {
+    var waiters = readyWaiters.slice();
+    readyWaiters = [];
+    waiters.forEach(function (cb) {
+      try { cb(); } catch (e) { console.warn('[pbi-affiliate-filter] waiter error', e); }
+    });
+  }
+
+  async function loadList() {
+    try {
+      var data = null;
+      if (window.PBITokenBridge && typeof window.PBITokenBridge.fetchJson === 'function') {
+        // 經 extension 代理（file:// 直接 fetch 會被 CORS 攔）
+        var res = await window.PBITokenBridge.fetchJson(AFFILIATES_API);
+        if (!res || !res.ok) throw new Error((res && (res.error || res.status)) || '請求失敗');
+        data = res.data;
+      } else {
+        var resp = await fetch(AFFILIATES_API, { headers: { Accept: 'application/json' } });
+        if (!resp.ok) throw new Error('HTTP ' + resp.status);
+        data = await resp.json();
+      }
+      if (!Array.isArray(data) || data.length === 0) throw new Error('清單格式唔啱');
+      applyList(data, '');
+    } catch (err) {
+      console.warn('[pbi-affiliate-filter] 清單載入失敗，用預設值：', err);
+      applyList(DEFAULT_AFFILIATES, '清單載入失敗，暫用預設值（Cosmetify）');
+    }
+  }
+
+  function togglePanel(show) {
+    var panel = el('pbi-affiliate-panel');
+    if (!panel) return;
+    var willShow = typeof show === 'boolean' ? show : panel.classList.contains('hidden');
+    panel.classList.toggle('hidden', !willShow);
+    var btn = el('pbi-affiliate-toggle');
+    if (btn) btn.setAttribute('aria-expanded', willShow ? 'true' : 'false');
+    if (willShow) {
+      var search = el('pbi-affiliate-search');
+      if (search) {
+        search.value = '';
+        renderList('');
+        search.focus();
+      }
+    }
+  }
+
+  function bindUi() {
+    var toggle = el('pbi-affiliate-toggle');
+    var list = el('pbi-affiliate-list');
+    if (!toggle || !list) return false;
+    if (toggle.getAttribute('data-pbi-bound') === '1') return true; // 已綁過
+    toggle.setAttribute('data-pbi-bound', '1');
+
+    toggle.addEventListener('click', function (ev) {
+      ev.stopPropagation();
+      togglePanel();
+    });
+
+    document.addEventListener('click', function (ev) {
+      var wrapper = el('pbi-affiliate-wrapper');
+      if (wrapper && !wrapper.contains(ev.target)) togglePanel(false);
+    });
+
+    var search = el('pbi-affiliate-search');
+    if (search) {
+      search.addEventListener('input', function () { renderList(search.value); });
+    }
+
+    var btnAll = el('pbi-affiliate-all');
+    if (btnAll) {
+      btnAll.addEventListener('click', function () {
+        var kw = String((search && search.value) || '').trim().toLowerCase();
+        state.all.forEach(function (n) {
+          if (!kw || n.toLowerCase().indexOf(kw) !== -1) state.selected[n] = true;
+        });
+        renderList(search ? search.value : '');
+        updateSummary();
+        notifyChanged();
+      });
+    }
+
+    var btnNone = el('pbi-affiliate-none');
+    if (btnNone) {
+      btnNone.addEventListener('click', function () {
+        state.selected = {};
+        renderList(search ? search.value : '');
+        updateSummary();
+        notifyChanged();
+      });
+    }
+
+    list.addEventListener('change', function (ev) {
+      var t = ev.target;
+      if (!t || !t.classList || !t.classList.contains('pbi-affiliate-item')) return;
+      if (t.checked) state.selected[t.value] = true;
+      else delete state.selected[t.value];
+      updateSummary();
+      notifyChanged();
+    });
+
+    // 若清單已經載入（後掛 DOM 的情況），即刻畫返個 list
+    if (state.ready) {
+      renderList((search && search.value) || '');
+    }
+    updateSummary();
+    return true;
+  }
+  // 俾後掛 DOM 的頁面（例如供需頁 filter 卡由另一支 snippet 先插入）補綁
+  window.PbiAffiliateBindUi = bindUi;
+  window.__PBI_AFFILIATE_SHARED = true;
+
+  // ------------------------------------------------ 對外 API
+
+  window.PbiAffiliateGetSelected = function () { return getSelected(); };
+  window.PbiAffiliateSetSelected = function (names) {
+    var wanted = {};
+    if (Array.isArray(names)) {
+      names.forEach(function (n) {
+        if (n != null && n !== '') wanted[String(n)] = true;
+      });
+    }
+    if (!state.ready) {
+      // 清單未載入：記住，等 applyList 完成後再套用（否則 all 係空，勾唔到任何東西）
+      state.pendingSelection = names || [];
+      return;
+    }
+    state.selected = {};
+    Object.keys(wanted).forEach(function (k) { state.selected[k] = true; });
+    var search = el('pbi-affiliate-search');
+    renderList(search ? search.value : '');
+    updateSummary();
+  };
+  window.PbiAffiliateReady = function () { return state.ready; };
+  window.PbiAffiliateWhenReady = function (cb) {
+    if (typeof cb !== 'function') return;
+    if (state.ready) { cb(); return; }
+    readyWaiters.push(cb);
+  };
+  window.PbiAffiliateReload = function () { return loadList(); };
+
+  window.PbiDateGetRange = getDateRange;
+  window.PbiDateSetDefaults = setDateDefaults;
+  window.PbiDateToInputValue = toInputValue;
+  window.PbiDateToDatetimeLocalValue = toDatetimeLocalValue;
+  window.PbiDateParseInput = parseInput;
+  window.PbiDateParseDatetimeLocal = parseDatetimeLocal;
+
+  // 內部用（俾同頁其他 snippet 嘅 suppress 需求）
+  window.PbiAffiliateSuppressNotify = function (on) { suppressNotify = !!on; };
+
+  // ------------------------------------------------ boot
+
+  function boot() {
+    // 篩選 DOM 由 pbi-dashboard-dock.js 喺 parse 時插入，呢度 DOMContentLoaded 先綁。
+    bindUi();
+
+    var fromEl = el('pbi-date-from');
+    var toEl = el('pbi-date-to');
+    [fromEl, toEl].forEach(function (node) {
+      if (!node) return;
+      node.addEventListener('change', function () {
+        if (typeof window.onFilterDateChanged === 'function') {
+          try { window.onFilterDateChanged(); } catch (e) { /* noop */ }
+        }
+      });
+    });
+
+    loadList();
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', boot);
+  } else {
+    boot();
+  }
+})();
+</script>
+<script>
+/**
  * 各平台業績儀表板 — 依日期區間從 Power BI 匯出銷售明細並餵給 #file-input。
  */
 (function () {
@@ -5686,13 +6351,19 @@
     return document.getElementById(id);
   }
 
+  // 右側 dock 頁面會先載入 pbi-affiliate-filter.js。嗰陣唔好再覆蓋同一組 API。
+  var useSharedAffiliate = window.__PBI_AFFILIATE_SHARED === true
+    || typeof window.PbiAffiliateBindUi === 'function';
+
   function getSelectedAffiliates() {
+    if (useSharedAffiliate) return window.PbiAffiliateGetSelected();
     return affiliateState.all.filter(function (n) {
       return affiliateState.selected[n];
     });
   }
 
-  // ---- 對外 API：俾合併頁控制器讀寫 Affiliate 選擇 ----
+  // ---- 對外 API：俾合併頁控制器讀寫 Affiliate 選擇（獨立頁已改由共用 snippet 提供）----
+  if (!useSharedAffiliate) {
   window.PbiAffiliateGetSelected = function () {
     return getSelectedAffiliates();
   };
@@ -5707,6 +6378,7 @@
     renderAffiliateList(search ? search.value : '');
     updateAffiliateSummary();
   };
+  }
 
   var suppressChangeNotify = false;
   function notifyAffiliateChanged() {
@@ -6060,8 +6732,13 @@
   }
 
   function boot() {
-    initDefaults();
-    initAffiliateUi();
+    if (useSharedAffiliate) {
+      if (typeof window.PbiDateSetDefaults === 'function') window.PbiDateSetDefaults(false);
+      if (typeof window.PbiAffiliateBindUi === 'function') window.PbiAffiliateBindUi();
+    } else {
+      initDefaults();
+      initAffiliateUi();
+    }
     var btn = document.getElementById('btn-pbi-load-sales');
     if (btn) btn.addEventListener('click', runSalesAutoLoad);
   }
@@ -6074,31 +6751,5 @@
 })();
 </script>
 <!-- PBI_TOKEN_BRIDGE_END -->
-<style>
-  /* 最右直向切換列：垂直置中。header 係 fixed right-0，要收窄先唔會被蓋住。 */
-  body { padding-right: 46px; }
-  body > header { right: 46px !important; }
-  .bi-switcher {
-    position: fixed; right: 0; top: 50%; transform: translateY(-50%);
-    z-index: 80; display: flex; flex-direction: column;
-    background: #fff; border: 1px solid #e2e8f0; border-right: 0;
-    border-radius: 14px 0 0 14px;
-    box-shadow: -8px 0 24px -10px rgba(15, 23, 42, .28);
-    overflow: hidden;
-  }
-  .bi-switcher a {
-    writing-mode: vertical-rl; text-orientation: mixed;
-    padding: 18px 11px; font-size: 13px; font-weight: 800;
-    letter-spacing: .18em; text-decoration: none; color: #475569;
-    border-bottom: 1px solid #e2e8f0; background: #fff;
-  }
-  .bi-switcher a:last-child { border-bottom: 0; }
-  .bi-switcher a:hover { background: #f8fafc; color: #0f172a; }
-  .bi-switcher a.is-active { background: #2563eb; color: #fff; }
-</style>
-<nav class="bi-switcher" aria-label="切換儀表板">
-  <a href="sales_performance_dashboard.html" class="is-active" aria-current="page" title="EDD 各平台業績儀表板">業績</a>
-  <a href="supply_demand_dashboard.html" title="產品供需分析儀表板">供需</a>
-</nav>
 </body>
 </html>

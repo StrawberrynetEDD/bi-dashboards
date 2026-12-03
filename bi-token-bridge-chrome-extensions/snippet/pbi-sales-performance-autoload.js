@@ -173,13 +173,19 @@
     return document.getElementById(id);
   }
 
+  // 右側 dock 頁面會先載入 pbi-affiliate-filter.js。嗰陣唔好再覆蓋同一組 API。
+  var useSharedAffiliate = window.__PBI_AFFILIATE_SHARED === true
+    || typeof window.PbiAffiliateBindUi === 'function';
+
   function getSelectedAffiliates() {
+    if (useSharedAffiliate) return window.PbiAffiliateGetSelected();
     return affiliateState.all.filter(function (n) {
       return affiliateState.selected[n];
     });
   }
 
-  // ---- 對外 API：俾合併頁控制器讀寫 Affiliate 選擇 ----
+  // ---- 對外 API：俾合併頁控制器讀寫 Affiliate 選擇（獨立頁已改由共用 snippet 提供）----
+  if (!useSharedAffiliate) {
   window.PbiAffiliateGetSelected = function () {
     return getSelectedAffiliates();
   };
@@ -194,6 +200,7 @@
     renderAffiliateList(search ? search.value : '');
     updateAffiliateSummary();
   };
+  }
 
   var suppressChangeNotify = false;
   function notifyAffiliateChanged() {
@@ -547,8 +554,13 @@
   }
 
   function boot() {
-    initDefaults();
-    initAffiliateUi();
+    if (useSharedAffiliate) {
+      if (typeof window.PbiDateSetDefaults === 'function') window.PbiDateSetDefaults(false);
+      if (typeof window.PbiAffiliateBindUi === 'function') window.PbiAffiliateBindUi();
+    } else {
+      initDefaults();
+      initAffiliateUi();
+    }
     var btn = document.getElementById('btn-pbi-load-sales');
     if (btn) btn.addEventListener('click', runSalesAutoLoad);
   }
