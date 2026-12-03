@@ -2,6 +2,9 @@
 
 const $ = (id) => document.getElementById(id);
 
+/** 版本號唯一來源：manifest.json，改版只改嗰度 */
+const VERSION = chrome.runtime.getManifest().version;
+
 function fmtTime(ms) {
   if (!ms) return '—';
   const d = new Date(ms);
@@ -75,8 +78,9 @@ async function refresh() {
   return state;
 }
 
-$('copy').addEventListener('click', async () => {
-  const token = $('token').value;
+$('ver').textContent = `v${VERSION}`;
+
+$('copy').addEventListener('click', async () => {  const token = $('token').value;
   if (!token) {
     flash('沒有 token 可複製', 'bad');
     return;

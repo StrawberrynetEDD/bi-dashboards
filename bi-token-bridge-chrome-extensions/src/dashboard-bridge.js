@@ -50,6 +50,10 @@
           type: 'GET_PRESET_JSON',
           payloadName: payload && payload.payloadName,
         });
+      case 'CANCEL_PENDING_CLOSE':
+        return chrome.runtime.sendMessage({ type: 'CANCEL_PENDING_CLOSE' });
+      case 'FLUSH_PENDING_CLOSE':
+        return chrome.runtime.sendMessage({ type: 'FLUSH_PENDING_CLOSE' });
       case 'FETCH_JSON':
         return chrome.runtime.sendMessage({
           type: 'FETCH_JSON',

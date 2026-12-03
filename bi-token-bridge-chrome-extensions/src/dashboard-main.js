@@ -78,7 +78,7 @@
   });
 
   window.PBITokenBridge = {
-    version: '1.0.0',
+    version: '1.1.0',
 
     /** 取目前的 access token（若過期會標記 expired: true，但仍然回傳） */
     getToken: () => call('GET_TOKEN'),
@@ -100,6 +100,18 @@
 
     /** 立即取用最新 token（等同 getToken，語意更清楚） */
     fetchNow: () => call('GET_TOKEN'),
+
+    /**
+     * 取消「攞到 token 就自動關閉 Power BI 分頁」嘅等待。
+     * 超時放棄時呼叫，避免之後突然關掉使用者已經開始用嘅分頁。
+     */
+    cancelPendingClose: () => call('CANCEL_PENDING_CLOSE'),
+
+    /**
+     * 已攞到 token，要求 extension 即刻收尾（關閉 Power BI 分頁並切返嚟）。
+     * 內部會重試，處理 Power BI 分頁仲喺跳轉中嘅情況。
+     */
+    flushPendingClose: () => call('FLUSH_PENDING_CLOSE'),
 
     /** 直接用 token 打 Power BI REST API；CORS 由 extension 代理處理 */
     apiFetch: (pathOrUrl, init) =>

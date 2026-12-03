@@ -12,6 +12,8 @@
 
 import { describeToken, isPowerBiAudience } from './jwt.js';
 import { postExport, toBase64, normaliseHost } from './exporter.js';
+import { isTokenFlowUrl, normalisePendingEntries, pickReturnTarget } from './token-flow.js';
+import { EXTENSION_VERSION } from './version.js';
 
 const STORE_PAYLOADS = 'exportPayloads';
 
@@ -211,34 +213,119 @@ async function broadcastToken(record) {
  */
 const PENDING_CLOSE_KEY = 'pendingCloseTabs';
 
-async function addPendingCloseTab(tabId) {
+/** 超過呢個時間嘅待關記錄唔再處理（避免影響之後嘅操作） */
+const PENDING_CLOSE_MAX_AGE_MS = 5 * 60 * 1000;
+
+/**
+ * 登記一個「token 到手就關」嘅分頁。
+ * returnTabId / returnWindowId = 關閉後要切返去嘅 Dashboard 分頁。
+ */
+async function addPendingClose(entry) {
+  if (!entry || entry.tabId == null) return;
+  const { [PENDING_CLOSE_KEY]: raw = [] } = await chrome.storage.session.get(PENDING_CLOSE_KEY);
+  const rest = normalisePendingEntries(raw).filter((e) => e.tabId !== entry.tabId);
+  rest.push({
+    tabId: entry.tabId,
+    returnTabId: entry.returnTabId == null ? null : entry.returnTabId,
+    returnWindowId: entry.returnWindowId == null ? null : entry.returnWindowId,
+    addedAt: Date.now(),
+  });
+  await chrome.storage.session.set({ [PENDING_CLOSE_KEY]: rest });
+}
+
+/**
+ * 切返去某個分頁（連視窗一齊聚焦）
+ */
+async function focusTab(tabId, windowId) {
   if (tabId == null) return;
-  const { [PENDING_CLOSE_KEY]: ids = [] } = await chrome.storage.session.get(PENDING_CLOSE_KEY);
-  if (!ids.includes(tabId)) {
-    ids.push(tabId);
-    await chrome.storage.session.set({ [PENDING_CLOSE_KEY]: ids });
+  const tab = await chrome.tabs.get(tabId).catch(() => null);
+  if (!tab) return;
+  try {
+    await chrome.tabs.update(tabId, { active: true });
+  } catch {
+    /* 分頁可能已被關 */
+  }
+  const winId = tab.windowId != null ? tab.windowId : windowId;
+  if (winId != null) {
+    try {
+      await chrome.windows.update(winId, { focused: true });
+    } catch {
+      /* 視窗可能已被關 */
+    }
   }
 }
 
-/** 只要而家有可用 token，就關晒所有待關閉分頁 */
-async function drainPendingCloseTabsIfTokenUsable() {
-  const { [PENDING_CLOSE_KEY]: ids = [] } = await chrome.storage.session.get(PENDING_CLOSE_KEY);
-  if (ids.length === 0) return;
+/**
+ * 只要而家有可用 token，就關晒所有待關閉分頁，並把焦點交返 Dashboard。
+ *
+ * 注意：呼叫端一定要 await 呢個函數（唔可以 fire-and-forget），
+ * MV3 service worker 喺事件處理完之後會休眠，未完成嘅 tabs.remove 會直接消失。
+ */
+let drainChain = Promise.resolve();
+
+function drainPendingCloseTabsIfTokenUsable() {
+  const next = drainChain.then(() => drainInner()).catch(() => undefined);
+  drainChain = next.then(
+    () => undefined,
+    () => undefined
+  );
+  return next;
+}
+
+async function drainInner() {
+  const { [PENDING_CLOSE_KEY]: raw = [] } = await chrome.storage.session.get(PENDING_CLOSE_KEY);
+  const entries = normalisePendingEntries(raw);
+  if (entries.length === 0) return { pending: 0, closed: 0 };
+
+  // 太舊嘅記錄（超過 5 分鐘）唔再處理，避免影響之後嘅操作
+  const now = Date.now();
+  const fresh = entries.filter((e) => !e.addedAt || now - e.addedAt < PENDING_CLOSE_MAX_AGE_MS);
+  if (fresh.length !== entries.length) {
+    await chrome.storage.session.set({ [PENDING_CLOSE_KEY]: fresh });
+  }
+  if (fresh.length === 0) return { pending: 0, closed: 0 };
 
   const { [STORE_KEY]: current } = await readState();
-  if (!current || !current.token) return;
+  if (!current || !current.token) return { pending: fresh.length, closed: 0 };
   const info = current.info || describeToken(current.token);
   const usable = !info.expiresAtMs || info.expiresAtMs > Date.now();
-  if (!usable) return;
+  if (!usable) return { pending: fresh.length, closed: 0 };
 
-  for (const tabId of ids) {
+  const remaining = [];
+  const closedIds = [];
+  for (const entry of fresh) {
+    const tab = await chrome.tabs.get(entry.tabId).catch(() => null);
+    if (!tab) continue; // 分頁已經冇咗，唔需要再跟
+
+    const url = tab.pendingUrl || tab.url || '';
+    // 仲喺跳轉中（url 未定）→ 留住記錄，下次 heartbeat 再試，
+    // 唔可以當成「使用者已經去咗其他網站」而放棄關閉。
+    if (!url || url === 'about:blank') {
+      remaining.push(entry);
+      continue;
+    }
+    // 已確定離開登入／Power BI 流程 → 使用者自己用咗呢個分頁，唔關
+    if (!isTokenFlowUrl(url)) continue;
+
     try {
-      await chrome.tabs.remove(tabId);
+      await chrome.tabs.remove(entry.tabId);
+      closedIds.push(entry.tabId);
     } catch {
       /* 分頁可能已被使用者關咗 */
     }
   }
-  await chrome.storage.session.remove(PENDING_CLOSE_KEY);
+
+  if (remaining.length) {
+    await chrome.storage.session.set({ [PENDING_CLOSE_KEY]: remaining });
+  } else {
+    await chrome.storage.session.remove(PENDING_CLOSE_KEY);
+  }
+
+  // 真係有關過分頁先切返 Dashboard；冇關就唔好搶焦點。
+  if (closedIds.length === 0) return { pending: remaining.length, closed: 0 };
+  const returnTarget = pickReturnTarget(fresh, closedIds);
+  if (returnTarget) await focusTab(returnTarget.returnTabId, returnTarget.returnWindowId);
+  return { pending: remaining.length, closed: closedIds.length };
 }
 
 /** 叫所有 Power BI 分頁再掃一次 storage；force=true 時連已回報過的也重送 */
@@ -266,9 +353,10 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     switch (msg.type) {
       case 'PBI_TOKEN_CAPTURED': {
         const result = await saveToken(msg);
-        sendResponse({ ok: result.accepted, ...result });
         // 唔局限「新接受」：duplicate / existing-better 都代表而家有可用 token
+        // 一定要喺 sendResponse 之前 await 完 —— sendResponse 之後 service worker 可能即刻休眠
         await drainPendingCloseTabsIfTokenUsable();
+        sendResponse({ ok: result.accepted, ...result });
         break;
       }
 
@@ -284,6 +372,9 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
           sendResponse({ ok: false, error: 'NO_TOKEN' });
           return;
         }
+        // 心跳式自癒：Dashboard 每 2 秒輪詢一次，順手清走未關嘅 Power BI 分頁。
+        // 呢個係 PBI_TOKEN_CAPTURED 之外嘅保險，就算上次 drain 被中斷都會補救到。
+        await drainPendingCloseTabsIfTokenUsable();
         const info = record.info || describeToken(record.token);
         const expired = info.expiresAtMs != null && info.expiresAtMs <= Date.now();
         sendResponse({
@@ -301,6 +392,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
         const { [STORE_KEY]: record, [STORE_HISTORY]: history = [] } = await readState();
         sendResponse({
           ok: true,
+          version: EXTENSION_VERSION,
           hasToken: Boolean(record),
           token: record ? record.token : null,
           info: record ? record.info : null,
@@ -325,7 +417,40 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
 
       case 'CLEAR_TOKEN': {
         await chrome.storage.local.remove([STORE_KEY, STORE_HISTORY]);
+        await chrome.storage.session.remove(PENDING_CLOSE_KEY);
         sendResponse({ ok: true });
+        break;
+      }
+
+      /**
+       * Dashboard 放棄等 token（超時）時呼叫：
+       * 唔好之後突然關閉使用者已經開始用嘅 Power BI 分頁。
+       */
+      case 'CANCEL_PENDING_CLOSE': {
+        await chrome.storage.session.remove(PENDING_CLOSE_KEY);
+        sendResponse({ ok: true });
+        break;
+      }
+
+      /**
+       * Dashboard 已經攞到 token，主動要求收尾：
+       * 重試幾次 drain，因為 Power BI 分頁可能仲喺跳轉中（url 未定）。
+       * 呢個係關鍵保險 —— Dashboard 一旦有 token 就唔會再輪詢 GET_TOKEN，
+       * 冇呢個訊息，跳轉中嘅分頁就冇人再處理。
+       */
+      case 'FLUSH_PENDING_CLOSE': {
+        const maxAttempts = 6;
+        let result = { pending: 0, closed: 0 };
+        for (let i = 0; i < maxAttempts; i++) {
+          result = await drainPendingCloseTabsIfTokenUsable();
+          if (!result || result.pending === 0) break;
+          await new Promise((r) => setTimeout(r, 700));
+        }
+        sendResponse({
+          ok: true,
+          closed: (result && result.closed) || 0,
+          pending: (result && result.pending) || 0,
+        });
         break;
       }
 
@@ -333,6 +458,10 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
         const url = msg.url || 'https://app.powerbi.com/home';
         const bg = msg.background === true;
         const closeOnCapture = msg.closeOnCapture === true;
+        // 發起請求嘅 Dashboard 分頁：關閉 Power BI 分頁後要切返去呢度
+        const returnTabId = sender && sender.tab && sender.tab.id != null ? sender.tab.id : null;
+        const returnWindowId =
+          sender && sender.tab && sender.tab.windowId != null ? sender.tab.windowId : null;
         const [existing] = await chrome.tabs.query({ url: 'https://app.powerbi.com/*' });
         let tabId;
         let reused = false;
@@ -343,7 +472,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
             // 靜音模式：只導航（重載）令 inject-main 重新捕捉 token，不搶焦點
             await chrome.tabs.update(existing.id, { url });
           } else {
-            await chrome.tabs.update(existing.id, { active: true, url });
+            await chrome.tabs.update(existing.id, { url, active: true });
             await chrome.windows.update(existing.windowId, { focused: true }).catch(() => {});
           }
         } else {
@@ -352,7 +481,11 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
         }
         // 今次用到嘅分頁（新開或重用）都要關。先登記再關，避免 token 比登記更早到手。
         if (closeOnCapture && tabId != null) {
-          await addPendingCloseTab(tabId);
+          await addPendingClose({
+            tabId,
+            returnTabId: returnTabId === tabId ? null : returnTabId,
+            returnWindowId,
+          });
           await drainPendingCloseTabsIfTokenUsable();
         }
         sendResponse({ ok: true, tabId, reused });
@@ -470,6 +603,9 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       case 'DASHBOARD_READY': {
         // Dashboard 開着的時候，順手叫 Power BI 分頁再掃一次
         requestHarvest().catch(() => {});
+        // 自癒：上次如果有未關嘅 Power BI 分頁（例如 service worker 中途休眠），
+        // 而家已經有可用 token，就順手關埋同切返嚟。
+        await drainPendingCloseTabsIfTokenUsable();
         sendResponse({ ok: true });
         break;
       }

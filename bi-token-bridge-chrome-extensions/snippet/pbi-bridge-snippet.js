@@ -96,6 +96,21 @@
   }
 
   /**
+   * 已攞到 token：叫 extension 即刻收尾（關閉 Power BI 分頁並切返 Dashboard）。
+   * 唔會 throw，舊版 extension 冇呢個 API 就靜靜跳過。
+   */
+  function flushPendingClose() {
+    if (!window.PBITokenBridge || typeof window.PBITokenBridge.flushPendingClose !== 'function') {
+      return;
+    }
+    Promise.resolve()
+      .then(() => window.PBITokenBridge.flushPendingClose())
+      .catch(() => {
+        /* 收尾失敗唔影響匯出 */
+      });
+  }
+
+  /**
    * 確保 extension 有可用 token。冇就開 Power BI，等捕捉到先返回。
    * 回傳 string | null（超時都冇 → 多數係未登入）。
    */
@@ -135,13 +150,28 @@
     while (Date.now() < deadline) {
       await new Promise((r) => setTimeout(r, 2000));
       token = await getExtensionToken();
-      if (token) return token;
+      if (token) {
+        // 攞到 token 就交返 extension 收尾：關閉 Power BI 分頁並切返 Dashboard。
+        // 唔 await（唔想拖慢匯出），但一定要發，否則跳轉中嘅分頁會冇人處理。
+        if (closeOnCapture) flushPendingClose();
+        return token;
+      }
       if (typeof onProgress === 'function') {
         try {
           onProgress({ stage: 'waiting-powerbi' });
         } catch {
           /* noop */
         }
+      }
+    }
+
+    // 放棄等 token：取消「攞到就關」嘅登記，免得之後突然關掉
+    // 使用者已經開始使用嘅 Power BI 分頁。
+    if (closeOnCapture) {
+      try {
+        await window.PBITokenBridge.cancelPendingClose();
+      } catch {
+        /* 舊版 bridge 冇呢個 API，忽略 */
       }
     }
     return null;
@@ -506,6 +536,37 @@
   const cached = readPersisted();
   if (cached && (!cached.expiresAtMs || cached.expiresAtMs > Date.now())) {
     window.PBI_TOKEN = cached.token;
+  }
+
+  /**
+   * 把 extension 版本顯示喺頁面（#ext-version）。
+   * 方便一眼睇到「頁面有冇配到最新 extension」—— 呢個係最常見嘅排查盲點。
+   */
+  window.showBridgeVersion = async function showBridgeVersion(selector = '#ext-version') {
+    const el = document.querySelector(selector);
+    if (!el) return null;
+    if (!window.PBITokenBridge || typeof window.PBITokenBridge.getStatus !== 'function') {
+      el.textContent = '未安裝';
+      el.classList.add('text-red-500');
+      return null;
+    }
+    try {
+      const status = await window.PBITokenBridge.getStatus();
+      const v = (status && status.version) || '?';
+      el.textContent = 'v' + v;
+      el.classList.remove('text-red-500');
+      return v;
+    } catch {
+      el.textContent = '未連線';
+      el.classList.add('text-red-500');
+      return null;
+    }
+  };
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', () => window.showBridgeVersion());
+  } else {
+    window.showBridgeVersion();
   }
 
   console.info(
