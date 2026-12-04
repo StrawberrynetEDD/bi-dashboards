@@ -37,6 +37,10 @@
 
   function parseDateInput(val) {
     if (!val) return null;
+    if (String(val).indexOf('T') !== -1) {
+      var dt = new Date(val);
+      return isNaN(dt.getTime()) ? null : dt;
+    }
     var parts = val.split('-');
     if (parts.length !== 3) return null;
     return new Date(parseInt(parts[0], 10), parseInt(parts[1], 10) - 1, parseInt(parts[2], 10));
@@ -220,6 +224,8 @@
     var sel = getSelectedAffiliates();
     if (sel.length === 0) {
       summary.textContent = '請選擇 Affiliate（至少一個）…';
+    } else if (affiliateState.all.length && sel.length === affiliateState.all.length) {
+      summary.textContent = '全部（' + sel.length + ' 個）';
     } else if (sel.length <= 2) {
       summary.textContent = sel.join(', ');
     } else {
@@ -266,8 +272,9 @@
       deduped.push(n);
     }
     affiliateState.all = deduped.length ? deduped : DEFAULT_AFFILIATES.slice();
-    // 預設唔自動揀任何 Affiliate，由使用者自己揀
-    affiliateState.selected = {};
+    var next = {};
+    affiliateState.all.forEach(function (n) { next[n] = true; });
+    affiliateState.selected = next;
     affiliateState.ready = true;
     affiliateState.note = note || '';
     renderAffiliateList('');
@@ -547,10 +554,14 @@
     var toEl = document.getElementById('pbi-date-to');
     if (!fromEl || !toEl) return;
     var now = new Date();
-    var yesterday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1, 23, 59);
-    var from = new Date(yesterday.getFullYear() - 1, 0, 1);
-    fromEl.value = toDateInputValue(from);
-    toEl.value = toDatetimeLocalValue(yesterday);
+    var today = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59);
+    var day = now.getDate();
+    var shifted = new Date(now.getFullYear(), now.getMonth() - 6, 1);
+    var last = new Date(shifted.getFullYear(), shifted.getMonth() + 1, 0).getDate();
+    shifted.setDate(Math.min(day, last));
+    shifted.setHours(0, 0, 0, 0);
+    fromEl.value = toDatetimeLocalValue(shifted);
+    toEl.value = toDatetimeLocalValue(today);
   }
 
   function boot() {

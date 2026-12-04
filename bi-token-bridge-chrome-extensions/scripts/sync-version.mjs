@@ -93,6 +93,11 @@ for (const file of targets) {
   }
 }
 
-// 4) 確認 src/version.js 同 manifest 一致
+// 4) 供頁面檢查有沒有新版本。舊頁面會 no-store 讀這個檔。
 if (touched === 0) console.log('（HTML 版本標記已是最新，或未加入標記）');
+
+const versionJsonPath = join(repoRoot, 'version.json');
+writeFileSync(versionJsonPath, JSON.stringify({ version: version }, null, 2) + '\n', 'utf8');
+console.log(`version.json → ${version}`);
+
 console.log(`\n目前版本：${version}`);

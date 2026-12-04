@@ -10,6 +10,7 @@
 
   var KEY = 'EDD_BI_SCOPE_FILTER_V1';
   var OLD_KEY = 'EDD_SUPPLY_FILTER_V1';
+  var DATE_DEFAULT_ID = 'half-year';
   var PIN_KEY = 'EDD_BI_DOCK_PIN_V1';
   var savedAffiliates = null;
   var muteSave = false;
@@ -38,6 +39,7 @@
         dateTo: (toEl && toEl.value) || '',
         affiliates: typeof window.PbiAffiliateGetSelected === 'function'
           ? window.PbiAffiliateGetSelected() : (savedAffiliates || []),
+        dateDefault: DATE_DEFAULT_ID,
         savedAt: new Date().toISOString(),
       };
       localStorage.setItem(KEY, JSON.stringify(payload));
@@ -45,7 +47,7 @@
   }
 
   function applySavedAffiliates() {
-    if (!savedAffiliates) return;
+    if (!savedAffiliates || !savedAffiliates.length) return;
     if (typeof window.PbiAffiliateSetSelected !== 'function') return;
     if (typeof window.PbiAffiliateSuppressNotify === 'function') window.PbiAffiliateSuppressNotify(true);
     window.PbiAffiliateSetSelected(savedAffiliates);
@@ -89,7 +91,7 @@
             '<p class="bi-dock-note">兩個儀表板共用。只套用到銷售記錄；庫存同 PQ 全量載入。</p>' +
           '</div>' +
           '<label class="bi-dock-label" for="pbi-date-from">開始日期</label>' +
-          '<input type="date" id="pbi-date-from" class="bi-dock-input" />' +
+          '<input type="datetime-local" id="pbi-date-from" class="bi-dock-input" />' +
           '<label class="bi-dock-label" for="pbi-date-to">結束日期</label>' +
           '<input type="datetime-local" id="pbi-date-to" class="bi-dock-input" />' +
           '<div id="pbi-affiliate-wrapper" class="bi-dock-aff">' +
@@ -230,6 +232,7 @@
         '  text-align: left; font: inherit; font-size: 11px; line-height: 1.5; color: #64748b; cursor: default;',
         '}',
         '.bi-dock-meta.is-ok #bi-bridge-status { color: #047857; font-weight: 700; }',
+        '.bi-dock-meta.is-ok #bi-bridge-status.is-install { color: #b45309; }',
         '.bi-dock-meta.is-missing #bi-bridge-status, .bi-dock-meta.is-missing #ext-version { color: #b91c1c; font-weight: 700; }',
         '#bi-bridge-status.is-install { cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }',
         '#bi-bridge-status.is-install:hover { color: #991b1b; }',
@@ -251,10 +254,11 @@
         '.bi-bridge-install-lead { margin: 0 0 14px; font-size: 13px; line-height: 1.6; color: #475569; }',
         '.bi-bridge-install-dl {',
         '  display: flex; align-items: center; justify-content: center; box-sizing: border-box;',
-        '  width: 100%; margin: 0 0 14px; padding: 12px 14px; border-radius: 12px; text-decoration: none;',
-        '  background: linear-gradient(90deg, #4f46e5, #2563eb); color: #fff; font-size: 14px; font-weight: 800;',
+        '  width: 100%; margin: 0 0 14px; padding: 12px 14px; border: 0; border-radius: 12px; text-decoration: none;',
+        '  background: linear-gradient(90deg, #4f46e5, #2563eb); color: #fff; font: inherit; font-size: 14px; font-weight: 800; cursor: pointer;',
         '}',
         '.bi-bridge-install-dl:hover { background: linear-gradient(90deg, #4338ca, #1d4ed8); }',
+        '.bi-bridge-install-dl[hidden] { display: none; }',
         '.bi-bridge-install-dialog ol { margin: 0; padding-left: 1.2em; font-size: 13px; line-height: 1.65; color: #1e293b; }',
         '.bi-bridge-install-dialog li { margin: 0 0 6px; }',
         '.bi-bridge-install-dialog code {',
@@ -374,7 +378,30 @@
     requestAnimationFrame(function () {
       document.documentElement.classList.add('bi-dock-animate');
     });
-    var BRIDGE_ZIP_URL = 'http://s42.strawberrynet.com/BiDashboards/pages/EDD-BI-Token-Bridge-1.1.0.zip';
+    function pageVersion() {
+      var src = document.getElementById('bi-page-version-source');
+      return ((src && src.textContent) || '').trim();
+    }
+
+    function bridgeZipUrl(version) {
+      var v = version || pageVersion() || '1.1.0';
+      return 'http://s42.strawberrynet.com/BiDashboards/pages/EDD-BI-Token-Bridge-' + v + '.zip';
+    }
+
+    function compareVersions(a, b) {
+      function parts(v) {
+        return String(v || '').replace(/^v/i, '').split('.').map(function (n) { return parseInt(n, 10) || 0; });
+      }
+      var pa = parts(a);
+      var pb = parts(b);
+      for (var i = 0; i < 3; i++) {
+        var da = pa[i] || 0;
+        var db = pb[i] || 0;
+        if (da < db) return -1;
+        if (da > db) return 1;
+      }
+      return 0;
+    }
 
     function closeInstallModal() {
       var modal = document.getElementById('bi-bridge-install');
@@ -383,6 +410,108 @@
       document.body.style.overflow = '';
       var statusEl = document.getElementById('bi-bridge-status');
       if (statusEl) statusEl.focus();
+    }
+
+    function closeUpdateModal() {
+      var modal = document.getElementById('bi-bridge-update');
+      if (!modal || modal.hidden) return;
+      modal.hidden = true;
+      document.body.style.overflow = '';
+    }
+
+    function openUpdateModal(info) {
+      info = info || {};
+      var key = info.kind + ':' + info.latest;
+      try {
+        if (!info.force && sessionStorage.getItem('EDD_BI_UPDATE_SHOWN') === key) return;
+        sessionStorage.setItem('EDD_BI_UPDATE_SHOWN', key);
+      } catch (e) { /* private mode */ }
+      var modal = document.getElementById('bi-bridge-update');
+      if (!modal) {
+        modal = document.createElement('div');
+        modal.id = 'bi-bridge-update';
+        modal.className = 'bi-bridge-install';
+        modal.hidden = true;
+        modal.innerHTML =
+          '<div class="bi-bridge-install-backdrop" data-close="1"></div>' +
+          '<div class="bi-bridge-install-dialog" role="dialog" aria-modal="true" aria-labelledby="bi-bridge-update-title">' +
+            '<button type="button" class="bi-bridge-install-x" data-close="1" aria-label="關閉">×</button>' +
+            '<h2 id="bi-bridge-update-title"></h2>' +
+            '<p class="bi-bridge-install-lead" id="bi-bridge-update-lead"></p>' +
+            '<a class="bi-bridge-install-dl" id="bi-bridge-update-dl" hidden>下載新版本</a>' +
+            '<button type="button" class="bi-bridge-install-dl" id="bi-bridge-update-reload" hidden>重新整理</button>' +
+            '<p class="bi-bridge-install-warn" id="bi-bridge-update-note"></p>' +
+          '</div>';
+        document.body.appendChild(modal);
+        modal.addEventListener('click', function (event) {
+          var target = event.target;
+          if (target && target.closest && target.closest('[data-close]')) closeUpdateModal();
+        });
+        document.getElementById('bi-bridge-update-reload').addEventListener('click', function () {
+          location.reload();
+        });
+        document.addEventListener('keydown', function (event) {
+          if (event.key === 'Escape') closeUpdateModal();
+        });
+      }
+      var title = document.getElementById('bi-bridge-update-title');
+      var lead = document.getElementById('bi-bridge-update-lead');
+      var link = document.getElementById('bi-bridge-update-dl');
+      var reloadBtn = document.getElementById('bi-bridge-update-reload');
+      var note = document.getElementById('bi-bridge-update-note');
+      if (info.kind === 'page') {
+        title.textContent = '頁面有新版本';
+        lead.textContent = '這個分頁仍是 ' + (info.local || '舊版') + '，伺服器已是 ' + info.latest + '。請重新整理以載入新版本。';
+        link.hidden = true;
+        reloadBtn.hidden = false;
+        note.textContent = '';
+      } else {
+        var file = 'EDD-BI-Token-Bridge-' + info.latest + '.zip';
+        title.textContent = '擴充功能有新版本';
+        lead.textContent = '已安裝 v' + info.installed + '，最新是 v' + info.latest + '。請下載後覆蓋原本的資料夾，再到擴充功能頁按重新載入。';
+        link.hidden = false;
+        link.href = bridgeZipUrl(info.latest);
+        link.textContent = '下載 ' + file;
+        reloadBtn.hidden = true;
+        note.textContent = '覆蓋後在 chrome://extensions 按「重新載入」，再回到這個頁面按 F5。';
+      }
+      modal.hidden = false;
+      document.body.style.overflow = 'hidden';
+      var closeBtn = modal.querySelector('.bi-bridge-install-x');
+      if (closeBtn) closeBtn.focus();
+    }
+
+    function checkUpdates(installed) {
+      var local = pageVersion();
+      fetch('version.json', { cache: 'no-store' }).then(function (res) {
+        if (!res.ok) throw new Error('no version');
+        return res.json();
+      }).then(function (data) {
+        var latest = data && data.version ? String(data.version).trim() : '';
+        if (!/^\d+\.\d+\.\d+$/.test(latest)) return;
+        if (local && compareVersions(local, latest) < 0) {
+          openUpdateModal({ kind: 'page', local: local, latest: latest });
+          return;
+        }
+        if (installed && compareVersions(installed, latest) < 0) {
+          var statusEl = document.getElementById('bi-bridge-status');
+          var meta = document.getElementById('bi-dock-meta');
+          if (statusEl) {
+            statusEl.textContent = '擴充功能有新版本，按此更新';
+            statusEl.classList.add('is-install');
+            statusEl.tabIndex = 0;
+            statusEl.dataset.mode = 'update';
+            statusEl.dataset.installed = installed;
+            statusEl.dataset.latest = latest;
+            statusEl.setAttribute('aria-haspopup', 'dialog');
+          }
+          if (meta) {
+            meta.classList.add('is-ok');
+            meta.classList.remove('is-missing');
+          }
+          openUpdateModal({ kind: 'extension', installed: installed, latest: latest });
+        }
+      }).catch(function () { /* 沒有 version.json 就唔提示 */ });
     }
 
     function openInstallModal() {
@@ -398,7 +527,7 @@
             '<button type="button" class="bi-bridge-install-x" data-close="1" aria-label="關閉">×</button>' +
             '<h2 id="bi-bridge-install-title">安裝 EDD BI Token Bridge</h2>' +
             '<p class="bi-bridge-install-lead">未安裝擴充功能時，不能從 Power BI 載入資料。手動匯入 Excel 仍然可用。</p>' +
-            '<a class="bi-bridge-install-dl" id="bi-bridge-install-dl" href="' + BRIDGE_ZIP_URL + '">下載 EDD-BI-Token-Bridge-1.1.0.zip</a>' +
+            '<a class="bi-bridge-install-dl" id="bi-bridge-install-dl" href="' + bridgeZipUrl(pageVersion()) + '">下載 EDD-BI-Token-Bridge-' + (pageVersion() || '1.1.0') + '.zip</a>' +
             '<ol>' +
               '<li>下載後解壓。資料夾要留住，不要放在會被清掉的位置。</li>' +
               '<li>在 Chrome 網址列輸入 <code>chrome://extensions</code> <button type="button" class="bi-bridge-install-copy" id="bi-bridge-copy-url">複製</button>，然後 Enter。這個網址不能從網頁直接打開。</li>' +
@@ -442,35 +571,50 @@
       var verEl = document.getElementById('ext-version');
       var meta = document.getElementById('bi-dock-meta');
       function paint(kind, label, versionText) {
-        var install = kind === 'missing';
+        var actionable = kind === 'missing' || kind === 'update';
         if (verEl) verEl.textContent = versionText;
         if (statusEl) {
-          statusEl.textContent = install ? 'EDD BI Token Bridge 未安裝，按此安裝' : label;
-          statusEl.classList.toggle('is-install', install);
-          statusEl.tabIndex = install ? 0 : -1;
-          statusEl.setAttribute('aria-haspopup', install ? 'dialog' : 'false');
+          statusEl.textContent = kind === 'missing'
+            ? 'EDD BI Token Bridge 未安裝，按此安裝'
+            : (kind === 'update' ? '擴充功能有新版本，按此更新' : label);
+          statusEl.classList.toggle('is-install', actionable);
+          statusEl.tabIndex = actionable ? 0 : -1;
+          statusEl.dataset.mode = kind === 'missing' ? 'install' : (kind === 'update' ? 'update' : '');
+          statusEl.setAttribute('aria-haspopup', actionable ? 'dialog' : 'false');
         }
         if (meta) {
-          meta.classList.toggle('is-ok', kind === 'ok');
-          meta.classList.toggle('is-missing', kind !== 'ok');
+          meta.classList.toggle('is-ok', kind === 'ok' || kind === 'update');
+          meta.classList.toggle('is-missing', kind === 'missing' || kind === 'offline');
         }
       }
       if (statusEl && !statusEl.dataset.installBound) {
         statusEl.dataset.installBound = '1';
         statusEl.addEventListener('click', function () {
-          if (statusEl.classList.contains('is-install')) openInstallModal();
+          if (statusEl.dataset.mode === 'install') openInstallModal();
+          else if (statusEl.dataset.mode === 'update') {
+            openUpdateModal({
+              kind: 'extension',
+              installed: statusEl.dataset.installed,
+              latest: statusEl.dataset.latest,
+              force: true,
+            });
+          }
         });
       }
       var bridge = window.PBITokenBridge;
       if (!bridge || typeof bridge.getStatus !== 'function') {
         paint('missing', 'EDD BI Token Bridge 未安裝', '未安裝');
+        checkUpdates('');
         return;
       }
       bridge.getStatus().then(function (status) {
-        var v = (status && status.version) ? ('v' + status.version) : '?';
+        var installed = (status && status.version) ? String(status.version) : '';
+        var v = installed ? ('v' + installed) : '?';
         paint('ok', 'EDD BI Token Bridge 已安裝', v);
+        checkUpdates(installed);
       }).catch(function () {
         paint('offline', 'EDD BI Token Bridge 未連線', '未連線');
+        checkUpdates('');
       });
     }
     if (document.readyState === 'loading') {
@@ -483,8 +627,12 @@
     if (stored) {
       var fromEl = document.getElementById('pbi-date-from');
       var toEl = document.getElementById('pbi-date-to');
-      if (fromEl && stored.dateFrom) fromEl.value = stored.dateFrom;
-      if (toEl && stored.dateTo) toEl.value = stored.dateTo;
+      if (fromEl && stored.dateFrom && stored.dateDefault === DATE_DEFAULT_ID) {
+        fromEl.value = stored.dateFrom.indexOf('T') === -1 ? stored.dateFrom + 'T00:00' : stored.dateFrom;
+      }
+      if (toEl && stored.dateTo && stored.dateDefault === DATE_DEFAULT_ID) {
+        toEl.value = stored.dateTo.indexOf('T') === -1 ? stored.dateTo + 'T23:59' : stored.dateTo;
+      }
       if (Array.isArray(stored.affiliates)) savedAffiliates = stored.affiliates;
     }
 
@@ -510,7 +658,8 @@
     if (fromEl) fromEl.value = '';
     if (toEl) toEl.value = '';
     if (typeof window.PbiDateSetDefaults === 'function') window.PbiDateSetDefaults(true);
-    if (typeof window.PbiAffiliateSetSelected === 'function') window.PbiAffiliateSetSelected([]);
+    if (typeof window.PbiAffiliateSelectAll === 'function') window.PbiAffiliateSelectAll();
+    else if (typeof window.PbiAffiliateSetSelected === 'function') window.PbiAffiliateSetSelected([]);
     muteSave = false;
   };
 

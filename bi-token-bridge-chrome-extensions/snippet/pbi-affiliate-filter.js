@@ -12,7 +12,7 @@
  *   PbiAffiliateWhenReady(cb)   等到清單載入完（或失敗用預設值）才 call
  *   PbiAffiliateReload()        重新拉清單
  *   PbiDateGetRange() -> { from: Date|null, to: Date|null, valid: bool }
- *   PbiDateSetDefaults()        預設：去年 1/1 → 昨日 23:59（若輸入框為空）
+ *   PbiDateSetDefaults()        預設：今日往前半年 → 今日 23:59（若輸入框為空）
  *   PbiDateToInputValue(d) / PbiDateToDatetimeLocalValue(d)
  *   PbiDateParseInput(v) / PbiDateParseDatetimeLocal(v)
  *
@@ -65,7 +65,10 @@
   }
 
   function getDateRange() {
-    var fromDate = parseInput((el('pbi-date-from') || {}).value);
+    var fromRaw = (el('pbi-date-from') || {}).value;
+    var fromDate = fromRaw && String(fromRaw).indexOf('T') !== -1
+      ? parseDatetimeLocal(fromRaw)
+      : parseInput(fromRaw);
     var toDate = parseDatetimeLocal((el('pbi-date-to') || {}).value);
     return {
       from: fromDate,
@@ -74,17 +77,26 @@
     };
   }
 
-  // 預設範圍：去年 1 月 1 日 → 昨日 23:59（只在輸入框空白時填）
+  // 預設範圍：今日往前半年 → 今日 23:59（只在輸入框空白時填）
+  function shiftMonths(base, delta) {
+    var day = base.getDate();
+    var shifted = new Date(base.getFullYear(), base.getMonth() + delta, 1);
+    var last = new Date(shifted.getFullYear(), shifted.getMonth() + 1, 0).getDate();
+    shifted.setDate(Math.min(day, last));
+    return shifted;
+  }
+
   function setDateDefaults(force) {
     var fromEl = el('pbi-date-from');
     var toEl = el('pbi-date-to');
     if (!fromEl || !toEl) return false;
     if (!force && fromEl.value && toEl.value) return false;
     var now = new Date();
-    var yesterday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1, 23, 59);
-    var from = new Date(yesterday.getFullYear() - 1, 0, 1);
-    fromEl.value = toInputValue(from);
-    toEl.value = toDatetimeLocalValue(yesterday);
+    var today = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59);
+    var from = shiftMonths(new Date(now.getFullYear(), now.getMonth(), now.getDate()), -6);
+    from.setHours(0, 0, 0, 0);
+    fromEl.value = toDatetimeLocalValue(from);
+    toEl.value = toDatetimeLocalValue(today);
     return true;
   }
 
@@ -128,6 +140,7 @@
       } else {
         var sel = getSelected();
         if (sel.length === 0) summary.textContent = '請選擇 Affiliate（至少一個）…';
+        else if (state.all.length && sel.length === state.all.length) summary.textContent = '全部（' + sel.length + ' 個）';
         else if (sel.length <= 2) summary.textContent = sel.join(', ');
         else summary.textContent = '已選 ' + sel.length + ' 個：' + sel.slice(0, 2).join(', ') + '…';
       }
@@ -168,15 +181,18 @@
       deduped.push(n);
     }
     state.all = deduped.length ? deduped : DEFAULT_AFFILIATES.slice();
-    // 預設唔自動揀，由使用者自己揀；但如果之前已 SetSelected 過就保留
-    if (!state.pendingSelection) state.selected = {};
+    var want = state.pendingSelection;
+    state.pendingSelection = null;
     state.ready = true;
     state.note = note || '';
-    renderList('');
-    if (state.pendingSelection) {
-      var want = state.pendingSelection;
-      state.pendingSelection = null;
+    // 冇已儲存的選擇時預設全選；有具體名單先套用該名單
+    if (Array.isArray(want) && want.length) {
       window.PbiAffiliateSetSelected(want);
+    } else {
+      var next = {};
+      state.all.forEach(function (n) { next[n] = true; });
+      state.selected = next;
+      renderList('');
     }
     updateSummary();
     flushReadyWaiters();
@@ -295,6 +311,19 @@
 
   // ------------------------------------------------ 對外 API
 
+  window.PbiAffiliateSelectAll = function () {
+    if (!state.ready) {
+      state.pendingSelection = null;
+      return;
+    }
+    var next = {};
+    state.all.forEach(function (n) { next[n] = true; });
+    state.selected = next;
+    var search = el('pbi-affiliate-search');
+    renderList(search ? search.value : '');
+    updateSummary();
+    notifyChanged();
+  };
   window.PbiAffiliateGetSelected = function () { return getSelected(); };
   window.PbiAffiliateSetSelected = function (names) {
     var wanted = {};

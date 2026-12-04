@@ -76,8 +76,14 @@
     var fromDate = null;
     var toDate = null;
     if (fromEl && fromEl.value) {
-      var fp = fromEl.value.split('-');
-      if (fp.length === 3) fromDate = new Date(+fp[0], +fp[1] - 1, +fp[2]);
+      var rawFrom = fromEl.value;
+      if (rawFrom.indexOf('T') !== -1) {
+        var fd = new Date(rawFrom);
+        if (!isNaN(fd.getTime())) fromDate = fd;
+      } else {
+        var fp = rawFrom.split('-');
+        if (fp.length === 3) fromDate = new Date(+fp[0], +fp[1] - 1, +fp[2]);
+      }
     }
     if (toEl && toEl.value) {
       var td = new Date(toEl.value);
